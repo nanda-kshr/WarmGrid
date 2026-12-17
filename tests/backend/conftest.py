@@ -26,6 +26,7 @@ def ddb_env(monkeypatch):
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
     monkeypatch.setenv("DEFAULT_LEASE_SECONDS", "900")
+    monkeypatch.setenv("WARMGRID_DISABLE_LIVE_WEATHER", "1")
     monkeypatch.delenv("LEASE_EXPIRER_ARN", raising=False)
     monkeypatch.delenv("SCHEDULER_ROLE_ARN", raising=False)
 

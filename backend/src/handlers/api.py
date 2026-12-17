@@ -25,6 +25,7 @@ from src.warmgrid.transactions import (
     update_shelter_demand,
     verify_delivery,
 )
+from src.warmgrid.weather import sync_live_weather
 
 logger = Logger()
 
@@ -190,11 +191,13 @@ def lambda_handler(event, context):
         if route_key == "GET /state":
             if not query_gsi1("ENTITY#HUB", table=table):
                 seed_database(table=table, reset=False)
+                sync_live_weather(table=table)
             return _response(200, _build_state_payload(table=table))
 
         if route_key == "POST /seed":
             body = _parse_body(event)
             res = seed_database(table=table, reset=bool(body.get("reset", True)))
+            sync_live_weather(table=table)
             return _response(200, {**res, "state": _build_state_payload(table=table)})
 
         if route_key in ("POST /claims", "POST /assignments/claim"):
@@ -364,6 +367,10 @@ def lambda_handler(event, context):
                 actor=body.get("actor", "Coordinator-Weather"),
                 table=table,
             )
+            return _response(200, {"weather": weather, "state": _build_state_payload(table=table)})
+
+        if route_key == "POST /weather/live":
+            weather = sync_live_weather(table=table)
             return _response(200, {"weather": weather, "state": _build_state_payload(table=table)})
 
         if route_key == "POST /kits/build":

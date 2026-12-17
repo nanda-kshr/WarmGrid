@@ -276,6 +276,12 @@ Resources:
             ApiId: !Ref WarmGridHttpApi
             Path: /weather/simulate
             Method: POST
+        PostWeatherLive:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /weather/live
+            Method: POST
         PostKitsBuild:
           Type: HttpApi
           Properties:
