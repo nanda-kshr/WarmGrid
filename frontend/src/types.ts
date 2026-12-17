@@ -43,6 +43,36 @@ export interface ScoreBreakdown {
   cold_exposure_points: number;
 }
 
+export interface MlSiteForecast {
+  shelter_id: string;
+  predicted_surge_units: number;
+  predicted_total_need: number;
+  uncertainty_plus_minus: number;
+  feature_contributions: Record<string, number>;
+}
+
+export interface MlModelSummary {
+  model_type: string;
+  training_samples: number;
+  cv_folds: number;
+  cv_mae_units: number;
+  cv_r2: number;
+  weights: Record<string, number>;
+}
+
+export interface FieldTriageProposal {
+  parser_mode: string;
+  raw_message: string;
+  intent: string;
+  shelter_id: string;
+  shelter_name: string;
+  current_demand_total: number;
+  proposed_demand_total: number;
+  proposed_urgency: UrgencyTier;
+  proposed_cold_exposure: boolean;
+  wet_bedding_detected: boolean;
+}
+
 export interface Shelter {
   shelter_id: string;
   name: string;
@@ -66,6 +96,7 @@ export interface Shelter {
   priority_score?: number;
   is_stale?: boolean;
   score_breakdown?: ScoreBreakdown;
+  ml_forecast?: MlSiteForecast;
   nearest_hubs?: Array<{
     hub_id: string;
     hub_name: string;
@@ -158,6 +189,7 @@ export interface AuditEvent {
 export interface AppState {
   simulated_data_notice: string;
   weather?: WeatherState;
+  ml_model?: MlModelSummary;
   hubs: Hub[];
   shelters: Shelter[];
   open_pickups?: OpenPickup[];

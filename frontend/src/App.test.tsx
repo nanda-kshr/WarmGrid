@@ -19,6 +19,14 @@ const mockState = {
       },
     ],
   },
+  ml_model: {
+    model_type: "Ridge Regression",
+    training_samples: 25,
+    cv_folds: 5,
+    cv_mae_units: 1.42,
+    cv_r2: 0.94,
+    weights: { cold_below_10c: 1.8 },
+  },
   hubs: [
     {
       hub_id: "DEPOT-KB",
@@ -63,6 +71,20 @@ const mockState = {
         unmet_share_points: 25,
         wait_time_points: 12,
         cold_exposure_points: 15,
+      },
+      ml_forecast: {
+        shelter_id: "SH-SARAI",
+        predicted_surge_units: 16,
+        predicted_total_need: 56,
+        uncertainty_plus_minus: 3,
+        feature_contributions: {
+          cold_temp: 6.5,
+          rain_wet_risk: 0,
+          rail_corridor: 0,
+          open_air_exposure: 5.2,
+          staleness_drift: 3.1,
+          drop_gap_hours: 1.2,
+        },
       },
       nearest_hubs: [{ hub_id: "DEPOT-KB", hub_name: "Depot Karol Bagh", available: 80, distance_km: 8.5 }],
     },
@@ -249,6 +271,23 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
             { status: 200 }
           );
         }
+        if (url.endsWith("/triage/parse")) {
+          return new Response(
+            JSON.stringify({
+              parser_mode: "Deterministic",
+              raw_message: "Sarai Pipal Thala mein barish se 15 bheeg gaye, 20 aur aaye",
+              intent: "SURGE_OR_WET_BEDDING",
+              shelter_id: "SH-SARAI",
+              shelter_name: "Sarai Pipal Thala",
+              current_demand_total: 40,
+              proposed_demand_total: 75,
+              proposed_urgency: "CRITICAL",
+              proposed_cold_exposure: true,
+              wet_bedding_detected: true,
+            }),
+            { status: 200 }
+          );
+        }
         return new Response(JSON.stringify({ ok: true }), { status: 200 });
       })
     );
@@ -261,6 +300,7 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
     await user.click(screen.getByRole("button", { name: /Open the live demo/i }));
 
     expect(screen.getByText(/5,000 concurrent claims on 100 units/i)).toBeInTheDocument();
+    expect(screen.getByText(/MAE 1\.42 units/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Race$/i }));
     await waitFor(() => expect(screen.getByText(/A-9B1/i)).toBeInTheDocument());
     expect(screen.getByText(/409 conflict/i)).toBeInTheDocument();
@@ -290,6 +330,23 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
             { status: 200 }
           );
         }
+        if (url.endsWith("/triage/parse")) {
+          return new Response(
+            JSON.stringify({
+              parser_mode: "Deterministic",
+              raw_message: "Sarai Pipal Thala mein barish se 15 bheeg gaye, 20 aur aaye",
+              intent: "SURGE_OR_WET_BEDDING",
+              shelter_id: "SH-SARAI",
+              shelter_name: "Sarai Pipal Thala",
+              current_demand_total: 40,
+              proposed_demand_total: 75,
+              proposed_urgency: "CRITICAL",
+              proposed_cold_exposure: true,
+              wet_bedding_detected: true,
+            }),
+            { status: 200 }
+          );
+        }
         return new Response(JSON.stringify({ ok: true }), { status: 200 });
       })
     );
@@ -308,6 +365,12 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
     await waitFor(() => expect(screen.getByText(/Thin blankets alone blocked below 8 °C/i)).toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: /Accept kit/i }));
 
+    expect(screen.getByText(/Predicted surge:/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Parse note/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Apply update/i })).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /Apply update/i }));
+    expect(calls.some((c) => c.endsWith("/demands"))).toBe(true);
+
     await user.click(screen.getByRole("button", { name: /Zones & Weather/i }));
     expect(screen.getByRole("img", { name: /Delhi Zone Map/i })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Sync LIVE Delhi/i }));
@@ -324,6 +387,23 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
         if (url.endsWith("/state")) return new Response(JSON.stringify(mockState), { status: 200 });
         if (url.endsWith("/benchmark")) return new Response(JSON.stringify(mockBenchmark), { status: 200 });
         if (url.endsWith("/verify")) return new Response(JSON.stringify({ assignment: { disputed_qty: 3 } }), { status: 200 });
+        if (url.endsWith("/triage/parse")) {
+          return new Response(
+            JSON.stringify({
+              parser_mode: "Deterministic",
+              raw_message: "Sarai Pipal Thala mein barish se 15 bheeg gaye, 20 aur aaye",
+              intent: "SURGE_OR_WET_BEDDING",
+              shelter_id: "SH-SARAI",
+              shelter_name: "Sarai Pipal Thala",
+              current_demand_total: 40,
+              proposed_demand_total: 75,
+              proposed_urgency: "CRITICAL",
+              proposed_cold_exposure: true,
+              wet_bedding_detected: true,
+            }),
+            { status: 200 }
+          );
+        }
         return new Response(JSON.stringify({ ok: true }), { status: 200 });
       })
     );

@@ -181,6 +181,12 @@ export function App() {
                 })
               }
               onBuildKit={(payload) => warmgridApi.buildKit(payload)}
+              onParseFieldNote={(msg) => warmgridApi.parseFieldNote(msg)}
+              onApplyDemandUpdate={(payload) =>
+                withRefresh(async () => {
+                  await warmgridApi.updateDemand(payload);
+                })
+              }
             />
           )}
 

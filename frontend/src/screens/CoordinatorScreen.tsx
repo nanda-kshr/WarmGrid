@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { KitDrawer } from "../components/KitDrawer";
-import type { AllocationStep, AppState, KitComparison } from "../types";
+import type { AllocationStep, AppState, FieldTriageProposal, KitComparison, UrgencyTier } from "../types";
 
 interface Props {
   state: AppState;
@@ -16,6 +16,13 @@ interface Props {
     volunteer_id: string;
   }) => Promise<void>;
   onBuildKit: (payload: { target_warmth: number; min_temp_c: number; exposure: string }) => Promise<KitComparison>;
+  onParseFieldNote: (message: string) => Promise<FieldTriageProposal>;
+  onApplyDemandUpdate: (payload: {
+    shelter_id: string;
+    new_demand_total: number;
+    urgency: UrgencyTier;
+    cold_exposure: boolean;
+  }) => Promise<void>;
 }
 
 export function CoordinatorScreen({
@@ -26,6 +33,8 @@ export function CoordinatorScreen({
   onApproveReroute,
   onOverride,
   onBuildKit,
+  onParseFieldNote,
+  onApplyDemandUpdate,
 }: Props) {
   const [selectedSiteId, setSelectedSiteId] = useState(state.shelters[0]?.shelter_id || "SH-SARAI");
   const [proposedPlan, setProposedPlan] = useState<AllocationStep[] | null>(null);
@@ -35,6 +44,8 @@ export function CoordinatorScreen({
   const [overrideReason, setOverrideReason] = useState("");
   const [overrideQty, setOverrideQty] = useState(20);
   const [overrideHub, setOverrideHub] = useState(state.hubs[0]?.hub_id || "DEPOT-KB");
+  const [fieldMsg, setFieldMsg] = useState("Sarai Pipal Thala mein barish se 15 bheeg gaye, 20 aur aaye");
+  const [triageProposal, setTriageProposal] = useState<FieldTriageProposal | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const selectedSite = state.shelters.find((s) => s.shelter_id === selectedSiteId) || state.shelters[0];
@@ -257,6 +268,60 @@ export function CoordinatorScreen({
               )}
             </tbody>
           </table>
+
+          {/* Hinglish / Hindi Field Radio Triage */}
+          <div style={{ marginTop: "12px", paddingTop: "10px", borderTop: "1px solid var(--border-color)" }} aria-label="Field Note Triage">
+            <div className="panel-title-row" style={{ marginBottom: "6px" }}>
+              <h3>Hinglish / Hindi Field Triage</h3>
+              <span className="mono muted">1-click confirmation</span>
+            </div>
+            <div className="row-gap">
+              <input
+                aria-label="Field Radio Message"
+                style={{ flex: 1 }}
+                type="text"
+                value={fieldMsg}
+                onChange={(e) => setFieldMsg(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={busy}
+                onClick={async () => {
+                  const prop = await onParseFieldNote(fieldMsg);
+                  setTriageProposal(prop);
+                }}
+              >
+                Parse note
+              </button>
+            </div>
+            {triageProposal && (
+              <div className="row-gap mono" style={{ marginTop: "8px", justifyContent: "space-between", fontSize: "0.78rem" }}>
+                <span>
+                  {triageProposal.intent}: <b>{triageProposal.shelter_name}</b> {triageProposal.current_demand_total} →{" "}
+                  <b>{triageProposal.proposed_demand_total}</b> ({triageProposal.proposed_urgency}
+                  {triageProposal.wet_bedding_detected ? ", wet bedding" : ""})
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-ember btn-sm"
+                  disabled={busy}
+                  onClick={async () => {
+                    await onApplyDemandUpdate({
+                      shelter_id: triageProposal.shelter_id,
+                      new_demand_total: triageProposal.proposed_demand_total,
+                      urgency: triageProposal.proposed_urgency,
+                      cold_exposure: triageProposal.proposed_cold_exposure,
+                    });
+                    setNotice(`Applied triage update to ${triageProposal.shelter_name}: ${triageProposal.proposed_demand_total} units.`);
+                    setTriageProposal(null);
+                  }}
+                >
+                  Apply update
+                </button>
+              </div>
+            )}
+          </div>
         </section>
 
         {/* Right: Why Panel */}
@@ -291,6 +356,43 @@ export function CoordinatorScreen({
                   </div>
                 </div>
               ))}
+
+              <h3 style={{ marginTop: "12px" }}>ML Surge Forecast (Ridge Regression)</h3>
+              {selectedSite.ml_forecast && (
+                <div className="mono" style={{ fontSize: "0.78rem", border: "1px solid var(--border-color)", padding: "8px", borderRadius: "3px" }}>
+                  <div>
+                    Predicted surge: <b>+{selectedSite.ml_forecast.predicted_surge_units} units</b> (±
+                    {selectedSite.ml_forecast.uncertainty_plus_minus}) →{" "}
+                    <b>{selectedSite.ml_forecast.predicted_total_need} total</b>
+                  </div>
+                  <div className="muted">
+                    Cold: +{selectedSite.ml_forecast.feature_contributions.cold_temp} · Staleness: +
+                    {selectedSite.ml_forecast.feature_contributions.staleness_drift} · Rail/Air: +
+                    {(
+                      selectedSite.ml_forecast.feature_contributions.rail_corridor +
+                      selectedSite.ml_forecast.feature_contributions.open_air_exposure
+                    ).toFixed(1)}
+                  </div>
+                  {selectedSite.ml_forecast.predicted_surge_units > 0 && (
+                    <button
+                      type="button"
+                      className="link-action"
+                      style={{ marginTop: "4px" }}
+                      disabled={busy}
+                      onClick={() =>
+                        onApplyDemandUpdate({
+                          shelter_id: selectedSite.shelter_id,
+                          new_demand_total: selectedSite.ml_forecast!.predicted_total_need,
+                          urgency: selectedSite.urgency,
+                          cold_exposure: Boolean(selectedSite.cold_exposure),
+                        })
+                      }
+                    >
+                      Apply ML surge buffer ({selectedSite.ml_forecast.predicted_total_need} units)
+                    </button>
+                  )}
+                </div>
+              )}
 
               <h3 style={{ marginTop: "12px" }}>Alternatives considered</h3>
               <ul style={{ listStyle: "none", padding: 0, margin: "6px 0 0", fontSize: "0.8rem" }}>

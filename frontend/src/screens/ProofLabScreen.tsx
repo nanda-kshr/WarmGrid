@@ -286,6 +286,12 @@ export function ProofLabScreen({
               <div className="mono text-green" style={{ fontSize: "0.78rem" }}>
                 Stress test (`scripts/stress_test.py`): 5,000 concurrent claims on 100 units: 0 oversold (16.12s).
               </div>
+              {state.ml_model && (
+                <div className="mono muted" style={{ fontSize: "0.78rem" }}>
+                  ML Surge Forecaster (`{state.ml_model.cv_folds}-fold CV`): MAE {state.ml_model.cv_mae_units} units · R²{" "}
+                  {state.ml_model.cv_r2} ({state.ml_model.training_samples} Delhi winter obs)
+                </div>
+              )}
             </div>
           ) : (
             <p className="mono muted">Loading benchmark...</p>

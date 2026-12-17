@@ -2,6 +2,7 @@ import type {
   AllocationStep,
   AppState,
   BenchmarkResponse,
+  FieldTriageProposal,
   KitComparison,
   RaceResponse,
   UrgencyTier,
@@ -120,6 +121,11 @@ export const warmgridApi = {
     request<{ weather: AppState["weather"]; state: AppState }>("/weather/live", {
       method: "POST",
       body: "{}",
+    }),
+  parseFieldNote: (message: string) =>
+    request<FieldTriageProposal>("/triage/parse", {
+      method: "POST",
+      body: JSON.stringify({ message }),
     }),
   buildKit: (payload: { target_warmth: number; min_temp_c: number; exposure: string }) =>
     request<KitComparison>("/kits/build", {
