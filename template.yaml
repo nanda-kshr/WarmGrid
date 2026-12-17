@@ -222,6 +222,54 @@ Resources:
             ApiId: !Ref WarmGridHttpApi
             Path: /audit
             Method: GET
+        PostAllocate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /allocate
+            Method: POST
+        PostAllocateApprove:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /allocate/approve
+            Method: POST
+        PostOverride:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /override
+            Method: POST
+        PostDemands:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /demands
+            Method: POST
+        PostVerifyDelivery:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /assignments/{id}/verify
+            Method: POST
+        PostAcknowledgeReroute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /assignments/{id}/acknowledge
+            Method: POST
+        PostOpsScenario:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /ops/scenario/{name}
+            Method: POST
+        PostAssignmentsClaimAlias:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /assignments/claim
+            Method: POST
 
   WarmGridLocationMap:
     Type: AWS::Location::Map

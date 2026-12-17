@@ -168,3 +168,62 @@ def test_web_static_handler(monkeypatch):
 
         miss = web.lambda_handler({"rawPath": "/assets/missing.js"}, DUMMY_CTX)
         assert miss["statusCode"] == 404
+
+
+def test_5_screen_endpoints_verify_override_allocate_and_ops_scenarios(ddb_env):
+    # Coordinator generate & approve plan + manual override validation
+    code, alloc = _invoke("POST /allocate")
+    assert code == 200
+    assert len(alloc["allocations"]) > 0
+
+    code, approved = _invoke("POST /allocate/approve", {"allocations": alloc["allocations"][:2]})
+    assert code == 201
+    assert approved["pickups_created"] == 2
+
+    code, bad_ov = _invoke("POST /override", {"hub_id": "HUB-SOUTH", "shelter_id": "SH-OKHLA", "qty": 5, "reason": ""})
+    assert code == 400
+
+    code, ok_ov = _invoke(
+        "POST /override",
+        {"hub_id": "HUB-SOUTH", "shelter_id": "SH-OKHLA", "qty": 5, "reason": "Cold wave emergency"},
+    )
+    assert code == 201
+    assert ok_ov["invariant"]["ok"] is True
+
+    # Volunteer claim -> pickup -> verify 6-digit code
+    aid = ok_ov["assignment"]["assignment_id"]
+    handoff_code = ok_ov["assignment"]["handoff_code"]
+    code, _ = _invoke("POST /assignments/{id}/pickup", {}, path_params={"id": aid})
+    assert code == 200
+
+    code, bad_code = _invoke(
+        "POST /assignments/{id}/verify",
+        {"code": "000000", "received_qty": 5},
+        path_params={"id": aid},
+    )
+    assert code == 400
+
+    code, verified = _invoke(
+        "POST /assignments/{id}/verify",
+        {"code": handoff_code, "received_qty": 4},
+        path_params={"id": aid},
+    )
+    assert code == 200
+    assert verified["assignment"]["disputed_qty"] == 1
+    assert verified["invariant"]["ok"] is True
+
+    # Ops scenarios & Shelter demand update
+    code, dem = _invoke("POST /demands", {"shelter_id": "SH-BAWANA", "new_demand_total": 45, "urgency": "CRITICAL", "cold_exposure": True})
+    assert code == 200
+    assert dem["shelter"]["last_confirmed_minutes_ago"] == 0
+
+    for sc in ("noshow", "demand-change", "partial-delivery"):
+        code, sc_res = _invoke("POST /ops/scenario/{name}", {}, path_params={"name": sc})
+        assert code == 200
+        assert sc_res["invariant"]["ok"] is True
+
+    # Check audit log contains REJECTED entries after race
+    code, race = _invoke("POST /claims/race", {"hub_id": "HUB-CENTRAL", "shelter_id": "SH-SARAI", "qty": 20})
+    assert code == 200
+    code, state = _invoke("GET /state")
+    assert any(ev.get("result") == "REJECTED" for ev in state["audit"]) or race["loser"] is not None

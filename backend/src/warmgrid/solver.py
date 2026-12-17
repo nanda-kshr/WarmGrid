@@ -249,3 +249,50 @@ def suggest_reroute(assignment: dict, shelters: list[dict]) -> dict | None:
         "keep_qty": int(assignment["qty"]) - reroute_qty,
         "reroute_qty": reroute_qty,
     }
+
+
+def score_shelters(hubs: list[dict], shelters: list[dict]) -> list[dict]:
+    """Compute transparent priority scores & 'Why' explanations for Coordinator Console."""
+    urgency_pts_map = {"CRITICAL": 45, "HIGH": 28, "MEDIUM": 12}
+    scored = []
+    for s in shelters:
+        total = max(1, int(s.get("demand_total", 1)))
+        unmet = max(0, int(s.get("demand_unmet", 0)))
+        unmet_ratio = min(1.0, unmet / total)
+
+        urgency_pts = urgency_pts_map.get(s.get("urgency", "MEDIUM"), 12)
+        unmet_pts = round(unmet_ratio * 25)
+        wait_mins = int(s.get("last_confirmed_minutes_ago", 15))
+        wait_pts = min(15, round(wait_mins / 5))
+        cold_pts = 15 if s.get("cold_exposure") else 0
+        total_score = min(100, urgency_pts + unmet_pts + wait_pts + cold_pts)
+
+        # Find nearest hub & nearest alternative
+        hub_dists = sorted(
+            [
+                {
+                    "hub_id": h["hub_id"],
+                    "hub_name": h["name"],
+                    "available": int(h.get("available", 0)),
+                    "distance_km": haversine_km(h["lat"], h["lon"], s["lat"], s["lon"]),
+                }
+                for h in hubs
+            ],
+            key=lambda x: x["distance_km"],
+        )
+
+        scored.append({
+            **s,
+            "priority_score": total_score,
+            "is_stale": wait_mins >= 45,
+            "score_breakdown": {
+                "urgency_points": urgency_pts,
+                "unmet_share_points": unmet_pts,
+                "wait_time_points": wait_pts,
+                "cold_exposure_points": cold_pts,
+            },
+            "nearest_hubs": hub_dists,
+        })
+
+    scored.sort(key=lambda item: (-item["priority_score"], -int(item.get("demand_unmet", 0))))
+    return scored

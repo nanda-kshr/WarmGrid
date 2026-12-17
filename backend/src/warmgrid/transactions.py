@@ -68,6 +68,7 @@ def _build_audit_put(
     shelter_id: str | None = None,
     sku: str = DEFAULT_SKU,
     qty: int = 0,
+    result: str = "COMMITTED",
     details: dict | None = None,
 ) -> dict:
     event_id = new_id("EVT")
@@ -79,6 +80,7 @@ def _build_audit_put(
         "entity_type": "AUDIT",
         "event_id": event_id,
         "event_type": event_type,
+        "result": result,
         "actor": actor,
         "sku": sku,
         "qty": qty,
@@ -92,6 +94,40 @@ def _build_audit_put(
     if shelter_id:
         item["shelter_id"] = shelter_id
     return {"Put": {"TableName": table_name, "Item": _ddb_item(item)}}
+
+
+def _record_rejected_audit(
+    table,
+    event_type: str,
+    actor: str,
+    hub_id: str,
+    shelter_id: str,
+    qty: int,
+    reason: str,
+    sku: str = DEFAULT_SKU,
+) -> None:
+    """Persist a rejected attempt in AUDIT#GLOBAL so the Ops proof panel highlights it in red."""
+    now_iso = utc_now().isoformat()
+    event_id = new_id("EVT")
+    table.put_item(
+        Item={
+            "PK": "AUDIT#GLOBAL",
+            "SK": f"{now_iso}#{event_id}",
+            "GSI1PK": "AUDIT#SYSTEM",
+            "GSI1SK": f"{now_iso}#{event_id}",
+            "entity_type": "AUDIT",
+            "event_id": event_id,
+            "event_type": event_type,
+            "result": "REJECTED",
+            "actor": actor,
+            "hub_id": hub_id,
+            "shelter_id": shelter_id,
+            "sku": sku,
+            "qty": qty,
+            "details": {"reason": reason},
+            "created_at": now_iso,
+        }
+    )
 
 
 def _raise_for_tx_cancel(exc: ClientError, context: str, details: dict | None = None) -> None:
@@ -116,6 +152,7 @@ def claim_stock(
     idempotency_key: str | None = None,
     sku: str = DEFAULT_SKU,
     lease_seconds: int | None = None,
+    pickup_id: str | None = None,
     table=None,
     ddb_client=None,
     schedule_fn: Callable[[str, int, str], str | None] | None = None,
@@ -141,13 +178,17 @@ def claim_stock(
     shelter = _get_required_item(tbl, shelter_pk(shelter_id), sku_sk(sku), "Shelter")
 
     if int(hub["available"]) < qty:
+        msg = f"Insufficient available stock at {hub_id}: requested {qty}, available {hub['available']}"
+        _record_rejected_audit(tbl, "CLAIM_REJECTED", volunteer_id, hub_id, shelter_id, qty, msg, sku)
         raise ConflictError(
-            f"Insufficient available stock at {hub_id}: requested {qty}, available {hub['available']}",
+            msg,
             details={"hub_id": hub_id, "available": hub["available"], "requested": qty},
         )
     if int(shelter["demand_unmet"]) < qty:
+        msg = f"Requested qty {qty} exceeds shelter {shelter_id} unmet demand {shelter['demand_unmet']}"
+        _record_rejected_audit(tbl, "CLAIM_REJECTED", volunteer_id, hub_id, shelter_id, qty, msg, sku)
         raise ConflictError(
-            f"Requested qty {qty} exceeds shelter {shelter_id} unmet demand {shelter['demand_unmet']}",
+            msg,
             details={"shelter_id": shelter_id, "demand_unmet": shelter["demand_unmet"], "requested": qty},
         )
 
@@ -160,6 +201,7 @@ def claim_stock(
 
     assignment_id = new_id("ASN")
     sched_name = f"warmgrid-lease-{assignment_id}"
+    handoff_code = str(shelter.get("handoff_code") or "123456")
     assignment_item = {
         "PK": assign_pk(assignment_id),
         "SK": "META",
@@ -169,7 +211,12 @@ def claim_stock(
         "assignment_id": assignment_id,
         "volunteer_id": volunteer_id,
         "hub_id": hub_id,
+        "hub_name": hub.get("name", hub_id),
+        "hub_address": hub.get("address", hub.get("zone", "Delhi Depot")),
         "shelter_id": shelter_id,
+        "shelter_name": shelter.get("name", shelter_id),
+        "handoff_code": handoff_code,
+        "reroute_ack": True,
         "sku": sku,
         "qty": qty,
         "delivered_qty": 0,
@@ -272,7 +319,20 @@ def claim_stock(
                 replay = tbl.get_item(Key={"PK": idemp_pk(idem_key), "SK": "LOCK"}).get("Item")
                 if replay:
                     return {**from_ddb(replay).get("result_snapshot", {}), "idempotent_replay": True}
+            _record_rejected_audit(
+                tbl,
+                "CLAIM_REJECTED",
+                volunteer_id,
+                hub_id,
+                shelter_id,
+                qty,
+                "ConditionalCheckFailed — TransactionCanceledException",
+                sku,
+            )
         _raise_for_tx_cancel(exc, "claim_stock", {"hub_id": hub_id, "shelter_id": shelter_id, "qty": qty})
+
+    if pickup_id:
+        tbl.delete_item(Key={"PK": f"PICKUP#{pickup_id}", "SK": "OPEN"})
 
     scheduler_impl = schedule_fn or create_lease_schedule
     scheduler_impl(assignment_id, ttl_sec, sched_name)
@@ -539,13 +599,17 @@ def update_shelter_demand(
     shelter_id: str,
     new_demand_total: int,
     actor: str = "coordinator",
+    urgency: str | None = None,
+    cold_exposure: bool | None = None,
     sku: str = DEFAULT_SKU,
     table=None,
     ddb_client=None,
 ) -> dict:
-    """Update a shelter's total demand mid-operation (e.g. external NGO fulfilled part of its need)."""
+    """Update a shelter's total demand, urgency, and cold exposure mid-operation."""
     if not isinstance(new_demand_total, int) or new_demand_total < 0:
         raise ValidationError("new_demand_total must be a non-negative integer")
+    if urgency is not None and urgency not in ("CRITICAL", "HIGH", "MEDIUM"):
+        raise ValidationError("urgency must be CRITICAL, HIGH, or MEDIUM")
 
     tbl = table or get_table()
     client = ddb_client or get_ddb_client()
@@ -556,6 +620,8 @@ def update_shelter_demand(
     reserved = int(shelter["demand_reserved"])
     delivered = int(shelter["demand_delivered"])
     new_unmet = new_demand_total - reserved - delivered
+    next_urgency = urgency or shelter.get("urgency", "MEDIUM")
+    next_cold = bool(cold_exposure) if cold_exposure is not None else bool(shelter.get("cold_exposure", False))
     now_iso = utc_now().isoformat()
 
     tx_items = [
@@ -564,13 +630,18 @@ def update_shelter_demand(
                 "TableName": table_name,
                 "Key": _ddb_item({"PK": shelter_pk(shelter_id), "SK": sku_sk(sku)}),
                 "UpdateExpression": (
-                    "SET demand_total = :ntot, demand_unmet = :nunmet, "
+                    "SET demand_total = :ntot, demand_unmet = :nunmet, urgency = :urg, "
+                    "GSI1SK = :gsi1sk, cold_exposure = :cold, last_confirmed_minutes_ago = :zero, "
                     "version = version + :one, updated_at = :now"
                 ),
                 "ConditionExpression": "version = :sver",
                 "ExpressionAttributeValues": _ddb_item({
                     ":ntot": new_demand_total,
                     ":nunmet": new_unmet,
+                    ":urg": next_urgency,
+                    ":gsi1sk": f"URGENCY#{next_urgency}#{shelter_pk(shelter_id)}",
+                    ":cold": next_cold,
+                    ":zero": 0,
                     ":one": 1,
                     ":now": now_iso,
                     ":sver": int(shelter["version"]),
@@ -585,7 +656,13 @@ def update_shelter_demand(
             shelter_id=shelter_id,
             sku=sku,
             qty=new_demand_total - old_total,
-            details={"old_demand_total": old_total, "new_demand_total": new_demand_total, "new_unmet": new_unmet},
+            details={
+                "old_demand_total": old_total,
+                "new_demand_total": new_demand_total,
+                "new_unmet": new_unmet,
+                "urgency": next_urgency,
+                "cold_exposure": next_cold,
+            },
         ),
     ]
 
@@ -649,7 +726,16 @@ def reroute_split(
         "parent_assignment_id": assignment_id,
         "volunteer_id": asn["volunteer_id"],
         "hub_id": asn["hub_id"],
+        "hub_name": asn.get("hub_name", asn["hub_id"]),
+        "hub_address": asn.get("hub_address", ""),
         "shelter_id": target_shelter_id,
+        "shelter_name": new_shelter.get("name", target_shelter_id),
+        "handoff_code": str(new_shelter.get("handoff_code") or "123456"),
+        "reroute_ack": False,
+        "reroute_note": (
+            f"Rerouted mid-route: {keep_qty} to {old_shelter.get('name', asn['shelter_id'])}, "
+            f"{reroute_qty} to {new_shelter.get('name', target_shelter_id)}"
+        ),
         "sku": sku,
         "qty": reroute_qty,
         "delivered_qty": 0,
@@ -997,3 +1083,139 @@ def reconcile_dispute(
         _raise_for_tx_cancel(exc, "reconcile_dispute", {"assignment_id": assignment_id})
 
     return _get_required_item(tbl, assign_pk(assignment_id), "META", "Assignment")
+
+
+def verify_delivery(
+    assignment_id: str,
+    code: str,
+    received_qty: int,
+    actor: str = "shelter-manager",
+    table=None,
+    ddb_client=None,
+) -> dict:
+    """Confirm custody handoff using the shelter's 6-digit verification code."""
+    tbl = table or get_table()
+    asn = _get_required_item(tbl, assign_pk(assignment_id), "META", "Assignment")
+    expected = str(asn.get("handoff_code", "")).strip()
+    provided = str(code or "").strip()
+    if not provided or len(provided) != 6 or provided != expected:
+        raise ValidationError("Invalid 6-digit handoff verification code")
+    return deliver_assignment(
+        assignment_id=assignment_id,
+        received_qty=received_qty,
+        actor=actor,
+        table=tbl,
+        ddb_client=ddb_client,
+    )
+
+
+def acknowledge_reroute(assignment_id: str, actor: str = "volunteer", table=None) -> dict:
+    """Mark a mid-route reroute notification as acknowledged by the volunteer."""
+    tbl = table or get_table()
+    asn = _get_required_item(tbl, assign_pk(assignment_id), "META", "Assignment")
+    now_iso = utc_now().isoformat()
+    tbl.update_item(
+        Key={"PK": assign_pk(assignment_id), "SK": "META"},
+        UpdateExpression="SET reroute_ack = :t, updated_at = :now",
+        ExpressionAttributeValues={":t": True, ":now": now_iso},
+    )
+    return {**asn, "reroute_ack": True, "updated_at": now_iso}
+
+
+def save_approved_plan(allocations: list[dict], actor: str = "coordinator", table=None) -> list[dict]:
+    """Publish coordinator-approved Min-Cost-Flow allocations as open volunteer pickups."""
+    tbl = table or get_table()
+    now_iso = utc_now().isoformat()
+    created: list[dict] = []
+
+    with tbl.batch_writer() as batch:
+        for alloc in allocations:
+            pid = new_id("PKP")
+            hub = _get_required_item(tbl, hub_pk(alloc["hub_id"]), sku_sk(), "Hub")
+            item = {
+                "PK": f"PICKUP#{pid}",
+                "SK": "OPEN",
+                "GSI1PK": "ENTITY#OPEN_PICKUP",
+                "GSI1SK": f"URGENCY#{alloc['urgency']}#{pid}",
+                "entity_type": "OPEN_PICKUP",
+                "pickup_id": pid,
+                "hub_id": alloc["hub_id"],
+                "hub_name": alloc.get("hub_name", hub["name"]),
+                "hub_address": hub.get("address", hub["zone"]),
+                "shelter_id": alloc["shelter_id"],
+                "shelter_name": alloc["shelter_name"],
+                "urgency": alloc["urgency"],
+                "qty": int(alloc["qty"]),
+                "sku": DEFAULT_SKU,
+                "status": "OPEN",
+                "created_at": now_iso,
+            }
+            batch.put_item(Item=item)
+            created.append(item)
+
+        batch.put_item(
+            Item={
+                "PK": "AUDIT#GLOBAL",
+                "SK": f"{now_iso}#PLAN",
+                "GSI1PK": "AUDIT#SYSTEM",
+                "GSI1SK": now_iso,
+                "entity_type": "AUDIT",
+                "event_type": "PLAN_APPROVED",
+                "result": "COMMITTED",
+                "actor": actor,
+                "sku": DEFAULT_SKU,
+                "qty": sum(int(a["qty"]) for a in allocations),
+                "details": {"pickups_created": len(created)},
+                "created_at": now_iso,
+            }
+        )
+    return created
+
+
+def override_allocation(
+    hub_id: str,
+    shelter_id: str,
+    qty: int,
+    reason: str,
+    volunteer_id: str = "Coordinator-Dispatch",
+    actor: str = "coordinator",
+    table=None,
+    ddb_client=None,
+) -> dict:
+    """Coordinator manual override requiring an explicit audit reason."""
+    clean_reason = (reason or "").strip()
+    if len(clean_reason) < 3:
+        raise ValidationError("Override requires a written reason (at least 3 characters)")
+
+    tbl = table or get_table()
+    res = claim_stock(
+        hub_id=hub_id,
+        shelter_id=shelter_id,
+        qty=qty,
+        volunteer_id=volunteer_id,
+        table=tbl,
+        ddb_client=ddb_client,
+    )
+    now_iso = utc_now().isoformat()
+    event_id = new_id("EVT")
+    tbl.put_item(
+        Item={
+            "PK": "AUDIT#GLOBAL",
+            "SK": f"{now_iso}#{event_id}",
+            "GSI1PK": "AUDIT#SYSTEM",
+            "GSI1SK": f"{now_iso}#{event_id}",
+            "entity_type": "AUDIT",
+            "event_id": event_id,
+            "event_type": "COORDINATOR_OVERRIDE",
+            "result": "COMMITTED",
+            "actor": actor,
+            "assignment_id": res["assignment"]["assignment_id"],
+            "hub_id": hub_id,
+            "shelter_id": shelter_id,
+            "sku": DEFAULT_SKU,
+            "qty": qty,
+            "details": {"reason": clean_reason},
+            "created_at": now_iso,
+        }
+    )
+    return res

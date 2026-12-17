@@ -8,17 +8,21 @@ from aws_lambda_powertools import Logger
 from src.warmgrid.config import DEFAULT_SKU, ValidationError, WarmGridError
 from src.warmgrid.db import get_table, query_audit_events, query_gsi1
 from src.warmgrid.invariant import compute_invariant_report
-from src.warmgrid.seed_data import seed_database
-from src.warmgrid.solver import run_benchmark, solve_min_cost_flow, suggest_reroute
+from src.warmgrid.seed_data import SEED_VOLUNTEERS, seed_database
+from src.warmgrid.solver import run_benchmark, score_shelters, solve_min_cost_flow, suggest_reroute
 from src.warmgrid.transactions import (
+    acknowledge_reroute,
     claim_stock,
     confirm_pickup,
     deliver_assignment,
     expire_lease,
+    override_allocation,
     reconcile_dispute,
     reroute_split,
+    save_approved_plan,
     simulate_claim_race,
     update_shelter_demand,
+    verify_delivery,
 )
 
 logger = Logger()
@@ -72,12 +76,13 @@ def _get_all_assignments(table=None) -> list[dict]:
 
 def _build_state_payload(table=None) -> dict:
     hubs = query_gsi1("ENTITY#HUB", table=table)
-    shelters = query_gsi1("ENTITY#SHELTER", table=table)
+    raw_shelters = query_gsi1("ENTITY#SHELTER", table=table)
+    shelters = score_shelters(hubs, raw_shelters)
+    open_pickups = query_gsi1("ENTITY#OPEN_PICKUP", table=table)
     assignments = _get_all_assignments(table=table)
-    audit = query_audit_events(limit=40, table=table)
+    audit = query_audit_events(limit=60, table=table)
     invariant = compute_invariant_report(table=table)
 
-    # Identify any in-transit assignments whose shelter became over-reserved mid-route
     reroute_suggestions = []
     for asn in assignments:
         if asn.get("status") == "IN_TRANSIT":
@@ -86,14 +91,69 @@ def _build_state_payload(table=None) -> dict:
                 reroute_suggestions.append(sug)
 
     return {
-        "simulated_data_notice": "All live inventory, demand, and volunteer telemetry are simulated on Delhi shelter locations.",
+        "simulated_data_notice": "Shelter metadata: DUSIB (real coordinates) · Demand and volunteers: simulated",
         "hubs": hubs,
         "shelters": shelters,
+        "open_pickups": open_pickups,
+        "volunteers": SEED_VOLUNTEERS,
         "assignments": assignments,
         "reroute_suggestions": reroute_suggestions,
         "invariant": invariant,
         "audit": audit,
     }
+
+
+def _run_ops_scenario(name: str, table) -> dict:
+    """Execute one-click deterministic proof scenarios on the Ops panel."""
+    if name == "noshow":
+        reserved = query_gsi1("STATUS#RESERVED", table=table)
+        if reserved:
+            target = reserved[0]
+            aid = target["assignment_id"]
+        else:
+            hubs = [h for h in query_gsi1("ENTITY#HUB", table=table) if int(h.get("available", 0)) >= 15]
+            if not hubs:
+                seed_database(table=table, reset=True)
+                hubs = query_gsi1("ENTITY#HUB", table=table)
+            hub = hubs[0]
+            claimed = claim_stock(hub["hub_id"], "SH-OKHLA", 15, "Kabir-NoShow", table=table)
+            aid = claimed["assignment"]["assignment_id"]
+        exp = expire_lease(aid, actor="EventBridge-Scheduler-Sim", force=True, table=table)
+        return {"scenario": "noshow", "expired": exp, "invariant": compute_invariant_report(table=table)}
+
+    if name == "demand-change":
+        hubs = [h for h in query_gsi1("ENTITY#HUB", table=table) if int(h.get("available", 0)) >= 30]
+        if not hubs:
+            seed_database(table=table, reset=True)
+        claimed = claim_stock("HUB-CENTRAL", "SH-NDLS", 30, "Meera", table=table)
+        aid = claimed["assignment"]["assignment_id"]
+        confirm_pickup(aid, actor="Meera", table=table)
+        update_shelter_demand("SH-NDLS", 10, actor="Shelter-NDLS", table=table)
+        shelters = query_gsi1("ENTITY#SHELTER", table=table)
+        in_transit = query_gsi1("STATUS#IN_TRANSIT", table=table)
+        suggestions = [s for s in (suggest_reroute(a, shelters) for a in in_transit) if s]
+        return {
+            "scenario": "demand-change",
+            "assignment_id": aid,
+            "reroute_suggestions": suggestions,
+            "invariant": compute_invariant_report(table=table),
+        }
+
+    if name == "partial-delivery":
+        hubs = [h for h in query_gsi1("ENTITY#HUB", table=table) if int(h.get("available", 0)) >= 30]
+        if not hubs:
+            seed_database(table=table, reset=True)
+        claimed = claim_stock("HUB-NORTH", "SH-BAWANA", 30, "Aarav", table=table)
+        aid = claimed["assignment"]["assignment_id"]
+        confirm_pickup(aid, actor="Aarav", table=table)
+        delivered = deliver_assignment(aid, received_qty=27, actor="Shelter-Bawana", table=table)
+        return {
+            "scenario": "partial-delivery",
+            "assignment": delivered,
+            "invariant": compute_invariant_report(table=table),
+        }
+
+    raise ValidationError(f"Unknown ops scenario: {name}")
 
 
 @logger.inject_lambda_context(log_event=False)
@@ -115,7 +175,6 @@ def lambda_handler(event, context):
             return _response(200, {"status": "ok", "service": "warmgrid"})
 
         if route_key == "GET /state":
-            # Auto-seed once on fresh empty table so first load works immediately
             if not query_gsi1("ENTITY#HUB", table=table):
                 seed_database(table=table, reset=False)
             return _response(200, _build_state_payload(table=table))
@@ -125,7 +184,7 @@ def lambda_handler(event, context):
             res = seed_database(table=table, reset=bool(body.get("reset", True)))
             return _response(200, {**res, "state": _build_state_payload(table=table)})
 
-        if route_key == "POST /claims":
+        if route_key in ("POST /claims", "POST /assignments/claim"):
             body = _parse_body(event)
             idem = _get_header(event, "x-idempotency-key") or body.get("idempotency_key")
             res = claim_stock(
@@ -136,6 +195,7 @@ def lambda_handler(event, context):
                 idempotency_key=idem,
                 sku=body.get("sku", DEFAULT_SKU),
                 lease_seconds=body.get("lease_seconds"),
+                pickup_id=body.get("pickup_id"),
                 table=table,
             )
             status = 200 if res.get("idempotent_replay") else 201
@@ -147,8 +207,8 @@ def lambda_handler(event, context):
                 hub_id=body.get("hub_id", "HUB-SOUTH"),
                 shelter_id=body.get("shelter_id", "SH-OKHLA"),
                 qty=int(body.get("qty", 20)),
-                volunteer_a=body.get("volunteer_a", "Volunteer-Alpha"),
-                volunteer_b=body.get("volunteer_b", "Volunteer-Beta"),
+                volunteer_a=body.get("volunteer_a", "Aarav"),
+                volunteer_b=body.get("volunteer_b", "Priya"),
                 lease_seconds=body.get("lease_seconds"),
                 table=table,
             )
@@ -165,7 +225,7 @@ def lambda_handler(event, context):
             body = _parse_body(event)
             res = expire_lease(
                 aid,
-                actor=body.get("actor", "coordinator-demo-timeout"),
+                actor=body.get("actor", "EventBridge-Scheduler-Sim"),
                 force=bool(body.get("force", True)),
                 table=table,
             )
@@ -183,6 +243,12 @@ def lambda_handler(event, context):
             )
             return _response(200, {**res, "invariant": compute_invariant_report(table=table)})
 
+        if route_key == "POST /assignments/{id}/acknowledge":
+            aid = path_params.get("id", "")
+            body = _parse_body(event)
+            asn = acknowledge_reroute(aid, actor=body.get("actor", "volunteer"), table=table)
+            return _response(200, {"assignment": asn})
+
         if route_key == "POST /assignments/{id}/deliver":
             aid = path_params.get("id", "")
             body = _parse_body(event)
@@ -190,6 +256,18 @@ def lambda_handler(event, context):
                 assignment_id=aid,
                 received_qty=body.get("received_qty"),
                 actor=body.get("actor", "shelter-lead"),
+                table=table,
+            )
+            return _response(200, {"assignment": asn, "invariant": compute_invariant_report(table=table)})
+
+        if route_key == "POST /assignments/{id}/verify":
+            aid = path_params.get("id", "")
+            body = _parse_body(event)
+            asn = verify_delivery(
+                assignment_id=aid,
+                code=body.get("code", ""),
+                received_qty=body.get("received_qty"),
+                actor=body.get("actor", "shelter-manager"),
                 table=table,
             )
             return _response(200, {"assignment": asn, "invariant": compute_invariant_report(table=table)})
@@ -213,6 +291,8 @@ def lambda_handler(event, context):
                 shelter_id=sid,
                 new_demand_total=body.get("new_demand_total"),
                 actor=body.get("actor", "coordinator"),
+                urgency=body.get("urgency"),
+                cold_exposure=body.get("cold_exposure"),
                 table=table,
             )
             shelters = query_gsi1("ENTITY#SHELTER", table=table)
@@ -220,10 +300,49 @@ def lambda_handler(event, context):
             suggestions = [s for s in (suggest_reroute(a, shelters) for a in in_transit) if s]
             return _response(200, {"shelter": sh, "reroute_suggestions": suggestions})
 
-        if route_key == "GET /optimize":
+        if route_key == "POST /demands":
+            body = _parse_body(event)
+            sh = update_shelter_demand(
+                shelter_id=body.get("shelter_id", ""),
+                new_demand_total=body.get("new_demand_total"),
+                actor=body.get("actor", "shelter-manager"),
+                urgency=body.get("urgency"),
+                cold_exposure=body.get("cold_exposure"),
+                table=table,
+            )
+            return _response(200, {"shelter": sh})
+
+        if route_key in ("GET /optimize", "POST /allocate"):
             hubs = query_gsi1("ENTITY#HUB", table=table)
             shelters = query_gsi1("ENTITY#SHELTER", table=table)
             return _response(200, {"allocations": solve_min_cost_flow(hubs, shelters)})
+
+        if route_key == "POST /allocate/approve":
+            body = _parse_body(event)
+            allocs = body.get("allocations")
+            if not isinstance(allocs, list) or not allocs:
+                hubs = query_gsi1("ENTITY#HUB", table=table)
+                shelters = query_gsi1("ENTITY#SHELTER", table=table)
+                allocs = solve_min_cost_flow(hubs, shelters)
+            pickups = save_approved_plan(allocs, actor=body.get("actor", "coordinator"), table=table)
+            return _response(201, {"pickups_created": len(pickups), "open_pickups": pickups})
+
+        if route_key == "POST /override":
+            body = _parse_body(event)
+            res = override_allocation(
+                hub_id=body.get("hub_id", ""),
+                shelter_id=body.get("shelter_id", ""),
+                qty=body.get("qty"),
+                reason=body.get("reason", ""),
+                volunteer_id=body.get("volunteer_id", "Aarav"),
+                actor=body.get("actor", "coordinator"),
+                table=table,
+            )
+            return _response(201, {**res, "invariant": compute_invariant_report(table=table)})
+
+        if route_key == "POST /ops/scenario/{name}":
+            scenario_name = path_params.get("name", "")
+            return _response(200, _run_ops_scenario(scenario_name, table=table))
 
         if route_key == "GET /benchmark":
             hubs = query_gsi1("ENTITY#HUB", table=table)
