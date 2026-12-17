@@ -1,4 +1,11 @@
-import type { AllocationStep, AppState, BenchmarkResponse, RaceResponse, UrgencyTier } from "./types";
+import type {
+  AllocationStep,
+  AppState,
+  BenchmarkResponse,
+  KitComparison,
+  RaceResponse,
+  UrgencyTier,
+} from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
 
@@ -39,8 +46,8 @@ export const warmgridApi = {
       method: "POST",
       body: JSON.stringify({
         ...payload,
-        volunteer_a: "Aarav",
-        volunteer_b: "Priya",
+        volunteer_a: "Meera",
+        volunteer_b: "Aarav",
       }),
     }),
   pickup: (assignmentId: string, actor = "volunteer") =>
@@ -53,11 +60,6 @@ export const warmgridApi = {
       method: "POST",
       body: JSON.stringify({ force: true, actor: "EventBridge-Scheduler-Sim" }),
     }),
-  dropShelterDemand: (shelterId: string, newDemandTotal: number) =>
-    request(`/shelters/${shelterId}/demand`, {
-      method: "POST",
-      body: JSON.stringify({ new_demand_total: newDemandTotal, actor: "External-NGO-Drop" }),
-    }),
   updateDemand: (payload: {
     shelter_id: string;
     new_demand_total: number;
@@ -66,7 +68,7 @@ export const warmgridApi = {
   }) =>
     request("/demands", {
       method: "POST",
-      body: JSON.stringify({ ...payload, actor: "Shelter-Manager" }),
+      body: JSON.stringify({ ...payload, actor: "Site-Manager" }),
     }),
   rerouteSplit: (assignmentId: string, keepQty: number, targetShelterId: string) =>
     request(`/assignments/${assignmentId}/reroute`, {
@@ -74,7 +76,7 @@ export const warmgridApi = {
       body: JSON.stringify({
         keep_qty: keepQty,
         target_shelter_id: targetShelterId,
-        actor: "WarmGrid-Coordinator",
+        actor: "Coordinator",
       }),
     }),
   acknowledgeReroute: (assignmentId: string, actor: string) =>
@@ -82,15 +84,10 @@ export const warmgridApi = {
       method: "POST",
       body: JSON.stringify({ actor }),
     }),
-  deliver: (assignmentId: string, receivedQty: number) =>
-    request(`/assignments/${assignmentId}/deliver`, {
-      method: "POST",
-      body: JSON.stringify({ received_qty: receivedQty, actor: "Shelter-Lead" }),
-    }),
   verifyDelivery: (assignmentId: string, code: string, receivedQty: number) =>
     request(`/assignments/${assignmentId}/verify`, {
       method: "POST",
-      body: JSON.stringify({ code, received_qty: receivedQty, actor: "Shelter-Manager" }),
+      body: JSON.stringify({ code, received_qty: receivedQty, actor: "Site-Manager" }),
     }),
   reconcile: (assignmentId: string, resolution: "RETURN_TO_HUB" | "CONFIRM_DELIVERED", recoveredQty: number) =>
     request(`/assignments/${assignmentId}/reconcile`, {
@@ -114,7 +111,17 @@ export const warmgridApi = {
       method: "POST",
       body: JSON.stringify({ ...payload, actor: "Coordinator" }),
     }),
-  runOpsScenario: (name: "noshow" | "demand-change" | "partial-delivery") =>
+  simulateWeather: (trigger: "HEAVY_RAIN" | "COLD_WAVE" | "FOG_ALERT") =>
+    request<{ weather: AppState["weather"]; state: AppState }>("/weather/simulate", {
+      method: "POST",
+      body: JSON.stringify({ trigger, actor: "Zones-Simulator" }),
+    }),
+  buildKit: (payload: { target_warmth: number; min_temp_c: number; exposure: string }) =>
+    request<KitComparison>("/kits/build", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  runOpsScenario: (name: "noshow" | "demand-change" | "partial-delivery" | "rain-trigger") =>
     request<Record<string, unknown>>(`/ops/scenario/${name}`, { method: "POST", body: "{}" }),
   getBenchmark: () => request<BenchmarkResponse>("/benchmark"),
 };

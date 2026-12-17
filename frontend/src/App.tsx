@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, RotateCcw } from "lucide-react";
 import { warmgridApi } from "./api";
 import { CoordinatorScreen } from "./screens/CoordinatorScreen";
 import { LandingScreen } from "./screens/LandingScreen";
-import { OpsProofScreen } from "./screens/OpsProofScreen";
+import { ProofLabScreen } from "./screens/ProofLabScreen";
 import { ShelterScreen } from "./screens/ShelterScreen";
 import { VolunteerScreen } from "./screens/VolunteerScreen";
+import { ZonesWeatherScreen } from "./screens/ZonesWeatherScreen";
 import type { AppState, BenchmarkResponse, ScreenId } from "./types";
 
-const SCREENS: Array<{ id: ScreenId; label: string }> = [
-  { id: "landing", label: "Demo Entry" },
-  { id: "ops", label: "Ops / Proof Panel" },
-  { id: "coordinator", label: "Coordinator" },
-  { id: "volunteer", label: "Volunteer (Mobile)" },
-  { id: "shelter", label: "Shelter (Mobile)" },
+const SCREENS: Array<{ id: ScreenId; label: string; dark: boolean }> = [
+  { id: "landing", label: "Entry", dark: true },
+  { id: "coordinator", label: "Coordinator", dark: false },
+  { id: "zones", label: "Zones & Weather", dark: false },
+  { id: "volunteer", label: "Volunteer", dark: true },
+  { id: "shelter", label: "Shelter", dark: false },
+  { id: "proof", label: "Proof Lab", dark: true },
 ];
 
 function readHashScreen(): ScreenId {
@@ -79,82 +80,64 @@ export function App() {
     await withRefresh(() => warmgridApi.resetSeed());
   };
 
+  const isDark = SCREENS.find((s) => s.id === screen)?.dark ?? true;
+  const themeClass = isDark ? "theme-night" : "theme-paper";
+
   if (loading && !state) {
     return (
-      <main className="app-shell">
-        <p role="status" className="loading-box">Loading WarmGrid DynamoDB control room...</p>
-      </main>
+      <div className={themeClass}>
+        <main className="ledger-page">
+          <p role="status" className="mono muted">Loading WarmGrid ledger...</p>
+        </main>
+      </div>
     );
   }
 
   return (
-    <div className="app-shell">
-      <header className="top-nav">
-        <div className="nav-brand">
-          <button type="button" className="brand-btn" onClick={() => navigate("landing")}>
+    <div className={themeClass}>
+      <header className="ledger-nav">
+        <div className="nav-left">
+          <button type="button" className="brand-link" onClick={() => navigate("landing")}>
             WarmGrid
           </button>
-          <span className="badge badge-sim">DUSIB Metadata · Simulated Live Demand</span>
+          <nav className="nav-links" aria-label="Primary Views">
+            {SCREENS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`nav-btn ${screen === s.id ? "nav-btn-active" : ""}`}
+                onClick={() => navigate(s.id)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </nav>
         </div>
 
-        <nav className="nav-tabs" aria-label="Primary Views">
-          {SCREENS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={`nav-tab ${screen === s.id ? "nav-tab-active" : ""}`}
-              onClick={() => navigate(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </nav>
-
-        <button type="button" className="btn btn-danger-outline" onClick={handleReset} disabled={busy}>
-          <RotateCcw size={14} /> Reset Demo
-        </button>
+        <div className="nav-right">
+          {state && (
+            <span className={`chip ${state.invariant.ok ? "chip-green" : "chip-red"}`}>
+              INVARIANT {state.invariant.ok ? "OK" : "FAIL"}
+            </span>
+          )}
+          <button type="button" className="btn btn-sm" onClick={handleReset} disabled={busy}>
+            Reset
+          </button>
+        </div>
       </header>
 
       {error && (
-        <div role="alert" className="error-banner">
-          <AlertTriangle size={18} />
-          <span>{error}</span>
+        <div className="ledger-page" style={{ paddingBottom: 0 }}>
+          <div role="alert" className="error-strip mono">
+            {error}
+          </div>
         </div>
       )}
 
       {state && (
         <main>
           {screen === "landing" && (
-            <LandingScreen onNavigate={navigate} onReset={handleReset} busy={busy} />
-          )}
-
-          {screen === "ops" && (
-            <OpsProofScreen
-              state={state}
-              benchmark={benchmark}
-              busy={busy}
-              onRunRace={() =>
-                withRefresh(() =>
-                  warmgridApi.simulateRace({
-                    hub_id: "HUB-SOUTH",
-                    shelter_id: "SH-OKHLA",
-                    qty: 25,
-                  })
-                )
-              }
-              onRunScenario={(name) => withRefresh(() => warmgridApi.runOpsScenario(name))}
-              onApproveReroute={(aid, keepQty, target) =>
-                withRefresh(async () => {
-                  await warmgridApi.rerouteSplit(aid, keepQty, target);
-                })
-              }
-              onRefreshBenchmark={() =>
-                withRefresh(async () => {
-                  setBenchmark(await warmgridApi.getBenchmark());
-                })
-              }
-              onReset={handleReset}
-            />
+            <LandingScreen state={state} busy={busy} onNavigate={navigate} onReset={handleReset} />
           )}
 
           {screen === "coordinator" && (
@@ -189,6 +172,19 @@ export function App() {
                   await warmgridApi.overrideAllocation(payload);
                 })
               }
+              onBuildKit={(payload) => warmgridApi.buildKit(payload)}
+            />
+          )}
+
+          {screen === "zones" && (
+            <ZonesWeatherScreen
+              state={state}
+              busy={busy}
+              onSimulateWeather={(trigger) =>
+                withRefresh(async () => {
+                  await warmgridApi.simulateWeather(trigger);
+                })
+              }
             />
           )}
 
@@ -211,10 +207,7 @@ export function App() {
                   return { ok: true };
                 } catch (err) {
                   await refreshAll();
-                  return {
-                    ok: false,
-                    error: err instanceof Error ? err.message : "Claim conflict",
-                  };
+                  return { ok: false, error: err instanceof Error ? err.message : "Claim conflict" };
                 } finally {
                   setBusy(false);
                 }
@@ -229,7 +222,12 @@ export function App() {
                   await warmgridApi.acknowledgeReroute(aid, vol);
                 })
               }
-              onDeliverOrJumpShelter={() => navigate("shelter")}
+              onVerifyDelivery={async (aid, code, recQty) => {
+                const res = (await withRefresh(() =>
+                  warmgridApi.verifyDelivery(aid, code, recQty)
+                )) as { assignment?: { disputed_qty?: number } };
+                return { disputedQty: Number(res.assignment?.disputed_qty || 0) };
+              }}
             />
           )}
 
@@ -248,6 +246,35 @@ export function App() {
                 )) as { assignment?: { disputed_qty?: number } };
                 return { disputedQty: Number(res.assignment?.disputed_qty || 0) };
               }}
+            />
+          )}
+
+          {screen === "proof" && (
+            <ProofLabScreen
+              state={state}
+              benchmark={benchmark}
+              busy={busy}
+              onRunRace={() =>
+                withRefresh(() =>
+                  warmgridApi.simulateRace({
+                    hub_id: "DEPOT-AIIMS",
+                    shelter_id: "SH-OKHLA",
+                    qty: 25,
+                  })
+                )
+              }
+              onRunScenario={(name) => withRefresh(() => warmgridApi.runOpsScenario(name))}
+              onApproveReroute={(aid, keepQty, target) =>
+                withRefresh(async () => {
+                  await warmgridApi.rerouteSplit(aid, keepQty, target);
+                })
+              }
+              onRefreshBenchmark={() =>
+                withRefresh(async () => {
+                  setBenchmark(await warmgridApi.getBenchmark());
+                })
+              }
+              onReset={handleReset}
             />
           )}
         </main>

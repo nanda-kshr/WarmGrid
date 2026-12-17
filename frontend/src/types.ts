@@ -1,6 +1,23 @@
 export type UrgencyTier = "CRITICAL" | "HIGH" | "MEDIUM";
 
-export type ScreenId = "landing" | "ops" | "coordinator" | "volunteer" | "shelter";
+export type ScreenId = "landing" | "coordinator" | "zones" | "volunteer" | "shelter" | "proof";
+
+export type Language = "en" | "hi";
+
+export interface WeatherTrigger {
+  code: string;
+  timestamp: string;
+  impact: string;
+}
+
+export interface WeatherState {
+  min_temp_c: string | number;
+  rainfall_24h_mm: string | number;
+  alert: string;
+  mode: "LIVE" | "REPLAY";
+  thin_blanket_blocked?: boolean;
+  triggers: WeatherTrigger[];
+}
 
 export interface Hub {
   hub_id: string;
@@ -28,6 +45,8 @@ export interface Shelter {
   shelter_id: string;
   name: string;
   zone: string;
+  node_type?: string;
+  exposure?: string;
   lat: string | number;
   lon: string | number;
   urgency: UrgencyTier;
@@ -37,6 +56,10 @@ export interface Shelter {
   demand_unmet: number;
   cold_exposure?: boolean;
   last_confirmed_minutes_ago?: number;
+  cooldown_hours?: number;
+  zone_factor?: number | string;
+  under_service_weight?: number;
+  last_drop_summary?: string;
   handoff_code?: string;
   priority_score?: number;
   is_stale?: boolean;
@@ -47,7 +70,6 @@ export interface Shelter {
     available: number;
     distance_km: number;
   }>;
-  is_simulated?: boolean;
 }
 
 export interface OpenPickup {
@@ -59,6 +81,8 @@ export interface OpenPickup {
   shelter_name: string;
   urgency: UrgencyTier;
   qty: number;
+  distance_km?: number | string;
+  kit_summary?: string;
   status: string;
 }
 
@@ -69,6 +93,7 @@ export interface VolunteerProfile {
 
 export interface Assignment {
   assignment_id: string;
+  txn_id?: string;
   parent_assignment_id?: string;
   volunteer_id: string;
   hub_id: string;
@@ -76,6 +101,7 @@ export interface Assignment {
   hub_address?: string;
   shelter_id: string;
   shelter_name?: string;
+  kit_summary?: string;
   handoff_code?: string;
   reroute_ack?: boolean;
   reroute_note?: string;
@@ -115,6 +141,7 @@ export interface InvariantReport {
 
 export interface AuditEvent {
   event_id?: string;
+  txn_id?: string;
   event_type: string;
   result?: "COMMITTED" | "REJECTED";
   actor: string;
@@ -128,6 +155,7 @@ export interface AuditEvent {
 
 export interface AppState {
   simulated_data_notice: string;
+  weather?: WeatherState;
   hubs: Hub[];
   shelters: Shelter[];
   open_pickups?: OpenPickup[];
@@ -164,7 +192,24 @@ export interface AllocationStep {
   shelter_name: string;
   urgency: UrgencyTier;
   qty: number;
+  kit_summary?: string;
   distance_km: number;
+}
+
+export interface KitComparison {
+  required_warmth: number;
+  min_temp_c: number;
+  exposure: string;
+  thin_blanket_blocked: boolean;
+  warning: string;
+  ordered_naive: { label: string; warmth_units: number };
+  rebuilt_kit: {
+    label: string;
+    wool_qty: number;
+    secondary_qty: number;
+    secondary_name: string;
+    warmth_units: number;
+  };
 }
 
 export interface BenchmarkMetrics {
