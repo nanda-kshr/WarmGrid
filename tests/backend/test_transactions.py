@@ -32,7 +32,7 @@ def test_claim_idempotency_and_invariant(ddb_env):
     scheduled = []
 
     res1 = claim_stock(
-        hub_id="HUB-SOUTH",
+        hub_id="DEPOT-AIIMS",
         shelter_id="SH-AIIMS",
         qty=20,
         volunteer_id="Vol-1",
@@ -47,7 +47,7 @@ def test_claim_idempotency_and_invariant(ddb_env):
 
     # Duplicate retry returns exact snapshot without double-decrementing
     res2 = claim_stock(
-        hub_id="HUB-SOUTH",
+        hub_id="DEPOT-AIIMS",
         shelter_id="SH-AIIMS",
         qty=20,
         volunteer_id="Vol-1",
@@ -58,7 +58,7 @@ def test_claim_idempotency_and_invariant(ddb_env):
     assert res2["idempotent_replay"] is True
     assert res2["assignment"]["assignment_id"] == res1["assignment"]["assignment_id"]
 
-    hub = table.get_item(Key={"PK": hub_pk("HUB-SOUTH"), "SK": sku_sk()})["Item"]
+    hub = table.get_item(Key={"PK": hub_pk("DEPOT-AIIMS"), "SK": sku_sk()})["Item"]
     assert hub["available"] == 20
     assert hub["reserved"] == 20
 
@@ -68,11 +68,11 @@ def test_claim_idempotency_and_invariant(ddb_env):
 
 def test_concurrent_claim_race_exactly_one_wins(ddb_env):
     table, client = ddb_env["table"], ddb_env["client"]
-    # HUB-SOUTH has 40; claim 20 first so 20 remain, then race two volunteers for the last 20.
-    claim_stock("HUB-SOUTH", "SH-AIIMS", 20, "Vol-Pre", table=table, ddb_client=client)
+    # DEPOT-AIIMS has 40; claim 20 first so 20 remain, then race two volunteers for the last 20.
+    claim_stock("DEPOT-AIIMS", "SH-AIIMS", 20, "Vol-Pre", table=table, ddb_client=client)
 
     race = simulate_claim_race(
-        hub_id="HUB-SOUTH",
+        hub_id="DEPOT-AIIMS",
         shelter_id="SH-OKHLA",
         qty=20,
         volunteer_a="Vol-Alpha",
@@ -86,7 +86,7 @@ def test_concurrent_claim_race_exactly_one_wins(ddb_env):
     assert race["loser"]["status_code"] == 409
     assert race["invariant"]["ok"] is True
 
-    hub = table.get_item(Key={"PK": hub_pk("HUB-SOUTH"), "SK": sku_sk()})["Item"]
+    hub = table.get_item(Key={"PK": hub_pk("DEPOT-AIIMS"), "SK": sku_sk()})["Item"]
     assert hub["available"] == 0
     assert hub["reserved"] == 40
 
@@ -94,7 +94,7 @@ def test_concurrent_claim_race_exactly_one_wins(ddb_env):
 def test_lease_expiry_releases_unclaimed_stock_and_skips_picked_up(ddb_env):
     table, client = ddb_env["table"], ddb_env["client"]
 
-    claim_a = claim_stock("HUB-SOUTH", "SH-AIIMS", 15, "Vol-NoShow", table=table, ddb_client=client)
+    claim_a = claim_stock("DEPOT-AIIMS", "SH-AIIMS", 15, "Vol-NoShow", table=table, ddb_client=client)
     aid_a = claim_a["assignment"]["assignment_id"]
 
     # Force expiry simulates EventBridge firing after 15 min without pickup
@@ -102,13 +102,13 @@ def test_lease_expiry_releases_unclaimed_stock_and_skips_picked_up(ddb_env):
     assert exp_res["expired"] is True
     assert exp_res["assignment"]["status"] == STATUS_EXPIRED
 
-    hub = table.get_item(Key={"PK": hub_pk("HUB-SOUTH"), "SK": sku_sk()})["Item"]
+    hub = table.get_item(Key={"PK": hub_pk("DEPOT-AIIMS"), "SK": sku_sk()})["Item"]
     assert hub["available"] == 40
     assert hub["reserved"] == 0
     assert compute_invariant_report(table=table)["ok"] is True
 
     # Volunteer B claims, picks up on time, then a stale expiry call must be a safe no-op
-    claim_b = claim_stock("HUB-SOUTH", "SH-AIIMS", 15, "Vol-OnTime", table=table, ddb_client=client)
+    claim_b = claim_stock("DEPOT-AIIMS", "SH-AIIMS", 15, "Vol-OnTime", table=table, ddb_client=client)
     aid_b = claim_b["assignment"]["assignment_id"]
     picked = confirm_pickup(aid_b, actor="Vol-OnTime", table=table, ddb_client=client)
     assert picked["status"] == STATUS_IN_TRANSIT
@@ -122,12 +122,12 @@ def test_lease_expiry_releases_unclaimed_stock_and_skips_picked_up(ddb_env):
 def test_mid_route_split_reroute_preserves_in_transit_invariant(ddb_env):
     table, client = ddb_env["table"], ddb_env["client"]
 
-    # Volunteer picks up 35 blankets for SH-NDLS (demand_total = 40)
-    asn = claim_stock("HUB-CENTRAL", "SH-NDLS", 35, "Vol-Route", table=table, ddb_client=client)["assignment"]
+    # Volunteer picks up 35 blankets for SH-NDLS (demand_total = 35)
+    asn = claim_stock("DEPOT-KB", "SH-NDLS", 35, "Vol-Route", table=table, ddb_client=client)["assignment"]
     aid = asn["assignment_id"]
     confirm_pickup(aid, actor="Vol-Route", table=table, ddb_client=client)
 
-    # Mid-route: another donor delivers 20 to SH-NDLS -> demand drops from 40 to 20
+    # Mid-route: another donor delivers 15 to SH-NDLS -> demand drops from 35 to 20
     updated_sh = update_shelter_demand("SH-NDLS", 20, table=table, ddb_client=client)
     assert updated_sh["demand_unmet"] == -15  # Over-reserved by 15 until rerouted!
 
@@ -138,7 +138,7 @@ def test_mid_route_split_reroute_preserves_in_transit_invariant(ddb_env):
     assert split["rerouted_assignment"]["qty"] == 15
     assert split["rerouted_assignment"]["shelter_id"] == "SH-BAWANA"
 
-    hub = table.get_item(Key={"PK": hub_pk("HUB-CENTRAL"), "SK": sku_sk()})["Item"]
+    hub = table.get_item(Key={"PK": hub_pk("DEPOT-KB"), "SK": sku_sk()})["Item"]
     assert hub["in_transit"] == 35
     assert hub["available"] == 45  # Never returned to warehouse!
 
@@ -154,7 +154,7 @@ def test_mid_route_split_reroute_preserves_in_transit_invariant(ddb_env):
 def test_partial_delivery_dispute_and_reconciliation(ddb_env):
     table, client = ddb_env["table"], ddb_env["client"]
 
-    aid = claim_stock("HUB-NORTH", "SH-BAWANA", 30, "Vol-Custody", table=table, ddb_client=client)["assignment"]["assignment_id"]
+    aid = claim_stock("DEPOT-KG", "SH-BAWANA", 30, "Vol-Custody", table=table, ddb_client=client)["assignment"]["assignment_id"]
     confirm_pickup(aid, actor="Vol-Custody", table=table, ddb_client=client)
 
     # Dispatched 30, shelter signs for 27 -> 3 stay disputed
@@ -174,7 +174,7 @@ def test_partial_delivery_dispute_and_reconciliation(ddb_env):
     assert r2["disputed_qty"] == 0
     assert r2["delivered_qty"] == 28
 
-    hub = table.get_item(Key={"PK": hub_pk("HUB-NORTH"), "SK": sku_sk()})["Item"]
+    hub = table.get_item(Key={"PK": hub_pk("DEPOT-KG"), "SK": sku_sk()})["Item"]
     assert hub["available"] == 32  # 60 - 30 + 2 returned
     assert hub["delivered"] == 28
     assert hub["disputed"] == 0
@@ -187,8 +187,8 @@ def test_partial_delivery_dispute_and_reconciliation(ddb_env):
 def test_validation_and_not_found_errors(ddb_env):
     table, client = ddb_env["table"], ddb_env["client"]
     with pytest.raises(ValidationError):
-        claim_stock("HUB-SOUTH", "SH-AIIMS", 0, "Vol-1", table=table, ddb_client=client)
+        claim_stock("DEPOT-AIIMS", "SH-AIIMS", 0, "Vol-1", table=table, ddb_client=client)
     with pytest.raises(NotFoundError):
         claim_stock("HUB-NONE", "SH-AIIMS", 5, "Vol-1", table=table, ddb_client=client)
     with pytest.raises(ConflictError):
-        claim_stock("HUB-SOUTH", "SH-AIIMS", 999, "Vol-1", table=table, ddb_client=client)
+        claim_stock("DEPOT-AIIMS", "SH-AIIMS", 999, "Vol-1", table=table, ddb_client=client)

@@ -31,6 +31,9 @@ from .db import (
     hub_pk,
     idemp_pk,
     new_id,
+    new_short_assignment_id,
+    new_txn_id,
+    query_gsi1,
     shelter_pk,
     sku_sk,
     utc_now,
@@ -69,6 +72,7 @@ def _build_audit_put(
     sku: str = DEFAULT_SKU,
     qty: int = 0,
     result: str = "COMMITTED",
+    txn_id: str | None = None,
     details: dict | None = None,
 ) -> dict:
     event_id = new_id("EVT")
@@ -79,6 +83,7 @@ def _build_audit_put(
         "GSI1SK": f"{now_iso}#{event_id}",
         "entity_type": "AUDIT",
         "event_id": event_id,
+        "txn_id": txn_id or new_txn_id(),
         "event_type": event_type,
         "result": result,
         "actor": actor,
@@ -117,6 +122,7 @@ def _record_rejected_audit(
             "GSI1SK": f"{now_iso}#{event_id}",
             "entity_type": "AUDIT",
             "event_id": event_id,
+            "txn_id": new_txn_id(),
             "event_type": event_type,
             "result": "REJECTED",
             "actor": actor,
@@ -199,9 +205,15 @@ def claim_stock(
         raise ValidationError("lease_seconds must be positive")
     lease_expires_at = (now_dt + timedelta(seconds=ttl_sec)).isoformat()
 
-    assignment_id = new_id("ASN")
+    assignment_id = new_short_assignment_id()
+    txn_id = new_txn_id()
     sched_name = f"warmgrid-lease-{assignment_id}"
     handoff_code = str(shelter.get("handoff_code") or "123456")
+    kit_summary = (
+        f"{qty} wool 2 kg + {qty} tarpaulins"
+        if shelter.get("exposure") == "Open air"
+        else f"{qty} wool 2 kg + {qty} ground mats"
+    )
     assignment_item = {
         "PK": assign_pk(assignment_id),
         "SK": "META",
@@ -209,12 +221,14 @@ def claim_stock(
         "GSI1SK": f"{now_iso}#{assignment_id}",
         "entity_type": "ASSIGNMENT",
         "assignment_id": assignment_id,
+        "txn_id": txn_id,
         "volunteer_id": volunteer_id,
         "hub_id": hub_id,
         "hub_name": hub.get("name", hub_id),
         "hub_address": hub.get("address", hub.get("zone", "Delhi Depot")),
         "shelter_id": shelter_id,
         "shelter_name": shelter.get("name", shelter_id),
+        "kit_summary": kit_summary,
         "handoff_code": handoff_code,
         "reroute_ack": True,
         "sku": sku,
@@ -713,7 +727,7 @@ def reroute_split(
         )
 
     now_iso = utc_now().isoformat()
-    child_id = new_id("ASN")
+    child_id = new_short_assignment_id()
     parent_new_status = STATUS_IN_TRANSIT if keep_qty > 0 else "REROUTED"
 
     child_assignment = {
@@ -1219,3 +1233,117 @@ def override_allocation(
         }
     )
     return res
+
+
+def simulate_weather_trigger(
+    trigger: str,
+    actor: str = "weather-engine",
+    table=None,
+) -> dict:
+    """Apply a simulated weather trigger (HEAVY_RAIN, COLD_WAVE, FOG_ALERT) to zones & weather state."""
+    from .db import query_gsi1 as _qgsi1
+
+    tbl = table or get_table()
+    now_iso = utc_now().isoformat()
+    resp = tbl.get_item(Key={"PK": "WEATHER#CURRENT", "SK": "STATE"})
+    weather = from_ddb(resp.get("Item")) if resp.get("Item") else {
+        "PK": "WEATHER#CURRENT",
+        "SK": "STATE",
+        "GSI1PK": "ENTITY#WEATHER",
+        "GSI1SK": "CURRENT",
+        "entity_type": "WEATHER",
+        "min_temp_c": "6.4",
+        "rainfall_24h_mm": "0.0",
+        "alert": "Cold Day Alert",
+        "mode": "REPLAY",
+        "thin_blanket_blocked": True,
+        "triggers": [],
+    }
+
+    shelters = _qgsi1("ENTITY#SHELTER", table=tbl)
+    triggers_list = list(weather.get("triggers") or [])
+    ts_label = utc_now().strftime("%d %b %H:%M UTC")
+
+    if trigger == "HEAVY_RAIN":
+        weather["rainfall_24h_mm"] = "18.4"
+        weather["alert"] = "Rain + Wet Bedding Reset"
+        weather["mode"] = "REPLAY"
+        cleared = 0
+        for s in shelters:
+            if int(s.get("cooldown_hours", 0)) > 0 or not s.get("cold_exposure"):
+                cleared += 1
+            tbl.update_item(
+                Key={"PK": shelter_pk(s["shelter_id"]), "SK": sku_sk(s.get("sku", DEFAULT_SKU))},
+                UpdateExpression="SET cooldown_hours = :z, cold_exposure = :t, zone_factor = :zf, updated_at = :now",
+                ExpressionAttributeValues={
+                    ":z": 0,
+                    ":t": True,
+                    ":zf": "1.35" if s.get("exposure") == "Open air" else "1.20",
+                    ":now": now_iso,
+                },
+            )
+        triggers_list.insert(0, {
+            "code": "RAIN_DAMAGE_RESET",
+            "timestamp": ts_label,
+            "impact": f"Cleared cooldown in {cleared} sites; tarpaulin kit priority ×2 across open-air camps.",
+        })
+        evt_type = "RAIN_DAMAGE_RESET"
+    elif trigger == "COLD_WAVE":
+        weather["min_temp_c"] = "4.2"
+        weather["alert"] = "Severe Cold Wave (< 5 °C)"
+        weather["mode"] = "REPLAY"
+        weather["thin_blanket_blocked"] = True
+        triggers_list.insert(0, {
+            "code": "PRE_SURGE_48H",
+            "timestamp": ts_label,
+            "impact": "Temp dropped to 4.2 °C: thin blankets (<1 kg) blocked; wool 2 kg + ground mats enforced.",
+        })
+        evt_type = "PRE_SURGE_48H"
+    elif trigger == "FOG_ALERT":
+        weather["alert"] = "Dense Fog · Rail Corridor Surge"
+        weather["mode"] = "REPLAY"
+        for s in shelters:
+            if s.get("node_type") == "Rail corridor":
+                tbl.update_item(
+                    Key={"PK": shelter_pk(s["shelter_id"]), "SK": sku_sk(s.get("sku", DEFAULT_SKU))},
+                    UpdateExpression="SET zone_factor = :zf, urgency = :u, GSI1SK = :gsk, updated_at = :now",
+                    ExpressionAttributeValues={
+                        ":zf": "1.35",
+                        ":u": "CRITICAL",
+                        ":gsk": f"URGENCY#CRITICAL#{shelter_pk(s['shelter_id'])}",
+                        ":now": now_iso,
+                    },
+                )
+        triggers_list.insert(0, {
+            "code": "FOG_RAIL_SURGE",
+            "timestamp": ts_label,
+            "impact": "Rail corridor sites promoted to CRITICAL (1.35× zone factor) due to overnight train delays.",
+        })
+        evt_type = "FOG_RAIL_SURGE"
+    else:
+        raise ValidationError("trigger must be HEAVY_RAIN, COLD_WAVE, or FOG_ALERT")
+
+    weather["triggers"] = triggers_list[:8]
+    weather["updated_at"] = now_iso
+    tbl.put_item(Item=weather)
+
+    event_id = new_id("EVT")
+    tbl.put_item(
+        Item={
+            "PK": "AUDIT#GLOBAL",
+            "SK": f"{now_iso}#{event_id}",
+            "GSI1PK": "AUDIT#SYSTEM",
+            "GSI1SK": f"{now_iso}#{event_id}",
+            "entity_type": "AUDIT",
+            "event_id": event_id,
+            "txn_id": new_txn_id(),
+            "event_type": evt_type,
+            "result": "COMMITTED",
+            "actor": actor,
+            "sku": DEFAULT_SKU,
+            "qty": len(shelters),
+            "details": {"trigger": trigger, "alert": weather["alert"]},
+            "created_at": now_iso,
+        }
+    )
+    return weather

@@ -35,6 +35,15 @@ def new_id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:10]}"
 
 
+def new_short_assignment_id() -> str:
+    """Compact railway-board style assignment ID (e.g. A-4F9)."""
+    return f"A-{uuid.uuid4().hex[:3].upper()}"
+
+
+def new_txn_id() -> str:
+    return uuid.uuid4().hex[:6]
+
+
 def hub_pk(hub_id: str) -> str:
     return f"HUB#{hub_id}"
 

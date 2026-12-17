@@ -270,6 +270,18 @@ Resources:
             ApiId: !Ref WarmGridHttpApi
             Path: /assignments/claim
             Method: POST
+        PostWeatherSimulate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /weather/simulate
+            Method: POST
+        PostKitsBuild:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /kits/build
+            Method: POST
 
   WarmGridLocationMap:
     Type: AWS::Location::Map

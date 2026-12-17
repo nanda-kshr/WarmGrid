@@ -72,13 +72,20 @@ def solve_min_cost_flow(hubs: list[dict], shelters: list[dict]) -> list[dict]:
                 sid = s_node[2:]
                 s = shelter_map[sid]
                 dist = haversine_km(h["lat"], h["lon"], s["lat"], s["lon"])
+                q = int(qty)
+                kit_summary = (
+                    f"{q} wool 2 kg + {q} tarpaulins"
+                    if s.get("exposure") == "Open air"
+                    else f"{q} wool 2 kg + {q} ground mats"
+                )
                 plan.append({
                     "hub_id": h["hub_id"],
                     "hub_name": h["name"],
                     "shelter_id": sid,
                     "shelter_name": s["name"],
                     "urgency": s["urgency"],
-                    "qty": int(qty),
+                    "qty": q,
+                    "kit_summary": kit_summary,
                     "distance_km": dist,
                     "hub_lat": float(hub_map[h["hub_id"]]["lat"]),
                     "hub_lon": float(hub_map[h["hub_id"]]["lon"]),
@@ -265,7 +272,10 @@ def score_shelters(hubs: list[dict], shelters: list[dict]) -> list[dict]:
         wait_mins = int(s.get("last_confirmed_minutes_ago", 15))
         wait_pts = min(15, round(wait_mins / 5))
         cold_pts = 15 if s.get("cold_exposure") else 0
-        total_score = min(100, urgency_pts + unmet_pts + wait_pts + cold_pts)
+        zone_factor = float(s.get("zone_factor", 1.0))
+        cooldown_hours = int(s.get("cooldown_hours", 0))
+        raw_score = urgency_pts + unmet_pts + wait_pts + cold_pts
+        total_score = min(100, max(5, round(raw_score * zone_factor)))
 
         # Find nearest hub & nearest alternative
         hub_dists = sorted(
@@ -285,6 +295,9 @@ def score_shelters(hubs: list[dict], shelters: list[dict]) -> list[dict]:
             **s,
             "priority_score": total_score,
             "is_stale": wait_mins >= 45,
+            "cooldown_hours": cooldown_hours,
+            "zone_factor": zone_factor,
+            "under_service_weight": round(unmet_ratio * zone_factor, 2),
             "score_breakdown": {
                 "urgency_points": urgency_pts,
                 "unmet_share_points": unmet_pts,
@@ -296,3 +309,40 @@ def score_shelters(hubs: list[dict], shelters: list[dict]) -> list[dict]:
 
     scored.sort(key=lambda item: (-item["priority_score"], -int(item.get("demand_unmet", 0))))
     return scored
+
+
+def build_warmth_kit(target_warmth: int, min_temp_c: float, exposure: str) -> dict:
+    """Compare naive thin charity blankets vs engineered thermal kit for tonight's weather."""
+    qty = max(1, int(target_warmth))
+    # Naive order: charity blanket (<1 kg) gives only 0.4 warmth units each
+    naive_units = round(qty * 0.4, 1)
+    blocked = float(min_temp_c) < 8.0 or exposure == "Open air"
+
+    wool_count = max(1, round(qty * 0.5))
+    secondary_name = "tarpaulins" if exposure == "Open air" else "ground mats"
+    secondary_count = wool_count
+    # 1 wool 2 kg (1.5) + 1 mat/tarp (0.5) = 2.0 warmth units per pair
+    rebuilt_units = round(wool_count * 1.5 + secondary_count * 0.5, 1)
+
+    return {
+        "required_warmth": qty,
+        "min_temp_c": float(min_temp_c),
+        "exposure": exposure,
+        "thin_blanket_blocked": blocked,
+        "warning": (
+            f"Thin blankets alone blocked below 8 °C (tonight: {min_temp_c} °C, {exposure})."
+            if blocked
+            else "Standard thermal bundle permitted above 8 °C."
+        ),
+        "ordered_naive": {
+            "label": f"{qty} × charity blanket (<1 kg)",
+            "warmth_units": naive_units,
+        },
+        "rebuilt_kit": {
+            "label": f"{wool_count} × wool 2 kg + {secondary_count} × {secondary_name}",
+            "wool_qty": wool_count,
+            "secondary_qty": secondary_count,
+            "secondary_name": secondary_name,
+            "warmth_units": rebuilt_units,
+        },
+    }

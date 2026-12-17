@@ -21,6 +21,10 @@ def _get_content_type(key: str) -> str:
         return "text/css; charset=utf-8"
     if key.endswith(".html"):
         return "text/html; charset=utf-8"
+    if key.endswith(".woff2"):
+        return "font/woff2"
+    if key.endswith(".woff"):
+        return "font/woff"
     guessed, _ = mimetypes.guess_type(key)
     return guessed or "application/octet-stream"
 

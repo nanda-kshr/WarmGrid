@@ -6,10 +6,10 @@ from typing import Any
 from aws_lambda_powertools import Logger
 
 from src.warmgrid.config import DEFAULT_SKU, ValidationError, WarmGridError
-from src.warmgrid.db import get_table, query_audit_events, query_gsi1
+from src.warmgrid.db import from_ddb, get_table, query_audit_events, query_gsi1
 from src.warmgrid.invariant import compute_invariant_report
-from src.warmgrid.seed_data import SEED_VOLUNTEERS, seed_database
-from src.warmgrid.solver import run_benchmark, score_shelters, solve_min_cost_flow, suggest_reroute
+from src.warmgrid.seed_data import SEED_VOLUNTEERS, SEED_WEATHER, seed_database
+from src.warmgrid.solver import build_warmth_kit, run_benchmark, score_shelters, solve_min_cost_flow, suggest_reroute
 from src.warmgrid.transactions import (
     acknowledge_reroute,
     claim_stock,
@@ -21,6 +21,7 @@ from src.warmgrid.transactions import (
     reroute_split,
     save_approved_plan,
     simulate_claim_race,
+    simulate_weather_trigger,
     update_shelter_demand,
     verify_delivery,
 )
@@ -90,8 +91,12 @@ def _build_state_payload(table=None) -> dict:
             if sug:
                 reroute_suggestions.append(sug)
 
+    weather_item = table.get_item(Key={"PK": "WEATHER#CURRENT", "SK": "STATE"}).get("Item") if table else None
+    weather = from_ddb(weather_item) if weather_item else SEED_WEATHER
+
     return {
-        "simulated_data_notice": "Shelter metadata: DUSIB (real coordinates) · Demand and volunteers: simulated",
+        "simulated_data_notice": "Shelter metadata: DUSIB (real, snapshot 16 Dec) · Demand, volunteers, stock: simulated",
+        "weather": weather,
         "hubs": hubs,
         "shelters": shelters,
         "open_pickups": open_pickups,
@@ -116,7 +121,7 @@ def _run_ops_scenario(name: str, table) -> dict:
                 seed_database(table=table, reset=True)
                 hubs = query_gsi1("ENTITY#HUB", table=table)
             hub = hubs[0]
-            claimed = claim_stock(hub["hub_id"], "SH-OKHLA", 15, "Kabir-NoShow", table=table)
+            claimed = claim_stock(hub["hub_id"], "SH-OKHLA", 15, "Kabir", table=table)
             aid = claimed["assignment"]["assignment_id"]
         exp = expire_lease(aid, actor="EventBridge-Scheduler-Sim", force=True, table=table)
         return {"scenario": "noshow", "expired": exp, "invariant": compute_invariant_report(table=table)}
@@ -125,10 +130,10 @@ def _run_ops_scenario(name: str, table) -> dict:
         hubs = [h for h in query_gsi1("ENTITY#HUB", table=table) if int(h.get("available", 0)) >= 30]
         if not hubs:
             seed_database(table=table, reset=True)
-        claimed = claim_stock("HUB-CENTRAL", "SH-NDLS", 30, "Meera", table=table)
+        claimed = claim_stock("DEPOT-KB", "SH-SARAI", 30, "Meera", table=table)
         aid = claimed["assignment"]["assignment_id"]
         confirm_pickup(aid, actor="Meera", table=table)
-        update_shelter_demand("SH-NDLS", 10, actor="Shelter-NDLS", table=table)
+        update_shelter_demand("SH-SARAI", 10, actor="Site-Sarai", table=table)
         shelters = query_gsi1("ENTITY#SHELTER", table=table)
         in_transit = query_gsi1("STATUS#IN_TRANSIT", table=table)
         suggestions = [s for s in (suggest_reroute(a, shelters) for a in in_transit) if s]
@@ -143,13 +148,21 @@ def _run_ops_scenario(name: str, table) -> dict:
         hubs = [h for h in query_gsi1("ENTITY#HUB", table=table) if int(h.get("available", 0)) >= 30]
         if not hubs:
             seed_database(table=table, reset=True)
-        claimed = claim_stock("HUB-NORTH", "SH-BAWANA", 30, "Aarav", table=table)
+        claimed = claim_stock("DEPOT-KG", "SH-BAWANA", 30, "Aarav", table=table)
         aid = claimed["assignment"]["assignment_id"]
         confirm_pickup(aid, actor="Aarav", table=table)
-        delivered = deliver_assignment(aid, received_qty=27, actor="Shelter-Bawana", table=table)
+        delivered = deliver_assignment(aid, received_qty=27, actor="Site-Bawana", table=table)
         return {
             "scenario": "partial-delivery",
             "assignment": delivered,
+            "invariant": compute_invariant_report(table=table),
+        }
+
+    if name == "rain-trigger":
+        weather = simulate_weather_trigger("HEAVY_RAIN", actor="ProofLab-Weather", table=table)
+        return {
+            "scenario": "rain-trigger",
+            "weather": weather,
             "invariant": compute_invariant_report(table=table),
         }
 
@@ -204,11 +217,11 @@ def lambda_handler(event, context):
         if route_key == "POST /claims/race":
             body = _parse_body(event)
             res = simulate_claim_race(
-                hub_id=body.get("hub_id", "HUB-SOUTH"),
+                hub_id=body.get("hub_id", "DEPOT-AIIMS"),
                 shelter_id=body.get("shelter_id", "SH-OKHLA"),
-                qty=int(body.get("qty", 20)),
-                volunteer_a=body.get("volunteer_a", "Aarav"),
-                volunteer_b=body.get("volunteer_b", "Priya"),
+                qty=int(body.get("qty", 25)),
+                volunteer_a=body.get("volunteer_a", "Meera"),
+                volunteer_b=body.get("volunteer_b", "Aarav"),
                 lease_seconds=body.get("lease_seconds"),
                 table=table,
             )
@@ -343,6 +356,24 @@ def lambda_handler(event, context):
         if route_key == "POST /ops/scenario/{name}":
             scenario_name = path_params.get("name", "")
             return _response(200, _run_ops_scenario(scenario_name, table=table))
+
+        if route_key == "POST /weather/simulate":
+            body = _parse_body(event)
+            weather = simulate_weather_trigger(
+                trigger=body.get("trigger", ""),
+                actor=body.get("actor", "Coordinator-Weather"),
+                table=table,
+            )
+            return _response(200, {"weather": weather, "state": _build_state_payload(table=table)})
+
+        if route_key == "POST /kits/build":
+            body = _parse_body(event)
+            kit = build_warmth_kit(
+                target_warmth=int(body.get("target_warmth", 40)),
+                min_temp_c=float(body.get("min_temp_c", 6.4)),
+                exposure=body.get("exposure", "Open air"),
+            )
+            return _response(200, kit)
 
         if route_key == "GET /benchmark":
             hubs = query_gsi1("ENTITY#HUB", table=table)

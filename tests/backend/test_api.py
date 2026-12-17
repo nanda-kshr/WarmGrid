@@ -40,7 +40,7 @@ def test_api_happy_path_full_lifecycle_and_benchmark(ddb_env):
     # Claim -> Pickup -> Demand drop -> Reroute -> Partial Deliver -> Reconcile
     code, claimed = _invoke(
         "POST /claims",
-        {"hub_id": "HUB-CENTRAL", "shelter_id": "SH-NDLS", "qty": 30, "volunteer_id": "Vol-API"},
+        {"hub_id": "DEPOT-KB", "shelter_id": "SH-NDLS", "qty": 30, "volunteer_id": "Vol-API"},
         headers={"X-Idempotency-Key": "api-idem-1"},
     )
     assert code == 201
@@ -49,7 +49,7 @@ def test_api_happy_path_full_lifecycle_and_benchmark(ddb_env):
     # Idempotent replay returns 200
     code, replay = _invoke(
         "POST /claims",
-        {"hub_id": "HUB-CENTRAL", "shelter_id": "SH-NDLS", "qty": 30, "volunteer_id": "Vol-API"},
+        {"hub_id": "DEPOT-KB", "shelter_id": "SH-NDLS", "qty": 30, "volunteer_id": "Vol-API"},
         headers={"X-Idempotency-Key": "api-idem-1"},
     )
     assert code == 200
@@ -94,7 +94,7 @@ def test_api_happy_path_full_lifecycle_and_benchmark(ddb_env):
 def test_api_race_and_lease_expirer_lambda(ddb_env):
     code, claimed = _invoke(
         "POST /claims",
-        {"hub_id": "HUB-SOUTH", "shelter_id": "SH-AIIMS", "qty": 20, "volunteer_id": "Vol-Lease"},
+        {"hub_id": "DEPOT-AIIMS", "shelter_id": "SH-AIIMS", "qty": 20, "volunteer_id": "Vol-Lease"},
     )
     assert code == 201
     aid = claimed["assignment"]["assignment_id"]
@@ -109,10 +109,10 @@ def test_api_race_and_lease_expirer_lambda(ddb_env):
     assert exp["expired"] is True
     assert exp["invariant"]["ok"] is True
 
-    # Race for 40 remaining blankets at HUB-SOUTH
+    # Race for 40 remaining blankets at DEPOT-AIIMS
     code, race = _invoke(
         "POST /claims/race",
-        {"hub_id": "HUB-SOUTH", "shelter_id": "SH-OKHLA", "qty": 30},
+        {"hub_id": "DEPOT-AIIMS", "shelter_id": "SH-OKHLA", "qty": 30},
     )
     assert code == 200
     assert race["winner"] is not None
@@ -121,7 +121,7 @@ def test_api_race_and_lease_expirer_lambda(ddb_env):
 
 
 def test_api_validation_and_404_edges(ddb_env):
-    code, err = _invoke("POST /claims", {"hub_id": "HUB-SOUTH", "shelter_id": "SH-AIIMS", "qty": -5, "volunteer_id": "V"})
+    code, err = _invoke("POST /claims", {"hub_id": "DEPOT-AIIMS", "shelter_id": "SH-AIIMS", "qty": -5, "volunteer_id": "V"})
     assert code == 400
 
     resp = api_handler({"routeKey": "POST /claims", "body": "{bad json"}, DUMMY_CTX)
@@ -180,12 +180,12 @@ def test_5_screen_endpoints_verify_override_allocate_and_ops_scenarios(ddb_env):
     assert code == 201
     assert approved["pickups_created"] == 2
 
-    code, bad_ov = _invoke("POST /override", {"hub_id": "HUB-SOUTH", "shelter_id": "SH-OKHLA", "qty": 5, "reason": ""})
+    code, bad_ov = _invoke("POST /override", {"hub_id": "DEPOT-AIIMS", "shelter_id": "SH-OKHLA", "qty": 5, "reason": ""})
     assert code == 400
 
     code, ok_ov = _invoke(
         "POST /override",
-        {"hub_id": "HUB-SOUTH", "shelter_id": "SH-OKHLA", "qty": 5, "reason": "Cold wave emergency"},
+        {"hub_id": "DEPOT-AIIMS", "shelter_id": "SH-OKHLA", "qty": 5, "reason": "Cold wave emergency"},
     )
     assert code == 201
     assert ok_ov["invariant"]["ok"] is True
@@ -212,18 +212,28 @@ def test_5_screen_endpoints_verify_override_allocate_and_ops_scenarios(ddb_env):
     assert verified["assignment"]["disputed_qty"] == 1
     assert verified["invariant"]["ok"] is True
 
-    # Ops scenarios & Shelter demand update
+    # Ops scenarios, weather simulation, kit builder & Shelter demand update
     code, dem = _invoke("POST /demands", {"shelter_id": "SH-BAWANA", "new_demand_total": 45, "urgency": "CRITICAL", "cold_exposure": True})
     assert code == 200
     assert dem["shelter"]["last_confirmed_minutes_ago"] == 0
 
-    for sc in ("noshow", "demand-change", "partial-delivery"):
+    for sc in ("noshow", "demand-change", "partial-delivery", "rain-trigger"):
         code, sc_res = _invoke("POST /ops/scenario/{name}", {}, path_params={"name": sc})
         assert code == 200
         assert sc_res["invariant"]["ok"] is True
 
+    code, wx = _invoke("POST /weather/simulate", {"trigger": "HEAVY_RAIN"})
+    assert code == 200
+    assert wx["weather"]["rainfall_24h_mm"] == "18.4"
+    assert all(s["cooldown_hours"] == 0 for s in wx["state"]["shelters"])
+
+    code, kit = _invoke("POST /kits/build", {"target_warmth": 40, "min_temp_c": 6.4, "exposure": "Open air"})
+    assert code == 200
+    assert kit["thin_blanket_blocked"] is True
+    assert kit["rebuilt_kit"]["warmth_units"] == 40.0
+
     # Check audit log contains REJECTED entries after race
-    code, race = _invoke("POST /claims/race", {"hub_id": "HUB-CENTRAL", "shelter_id": "SH-SARAI", "qty": 20})
+    code, race = _invoke("POST /claims/race", {"hub_id": "DEPOT-KB", "shelter_id": "SH-SARAI", "qty": 20})
     assert code == 200
     code, state = _invoke("GET /state")
     assert any(ev.get("result") == "REJECTED" for ev in state["audit"]) or race["loser"] is not None
