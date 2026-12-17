@@ -61,7 +61,7 @@ Plus a live cross-check asserting `sum(RESERVED assignments) == hub.reserved` an
 4. **6-Digit Chain of Custody:** Partial deliveries (`30` sent, `27` received) mark the `3` missing blankets `PARTIAL_DISPUTED` until reconciled back to hub or confirmed delivered.
 5. **Urgency-Tiered Min-Cost Flow vs. Nearest-First:** Benchmarked live on Delhi DUSIB shelter coordinates (`100%` critical demand fulfilled vs `0%` under greedy nearest-first scarcity).
 
-*(Note: Shelter locations use DUSIB-inspired Delhi coordinates; all demand, inventory, and volunteer telemetry are simulated.)*
+*(Note: Shelter locations use DUSIB-inspired Delhi coordinates; live Delhi weather comes from **Open-Meteo** with automatic `REPLAY` fallback; demand, depot stock, and volunteer telemetry are simulated.)*
 
 ---
 

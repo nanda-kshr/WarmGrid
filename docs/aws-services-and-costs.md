@@ -24,5 +24,5 @@ Goal: Production-grade AWS architecture costing **< $2 total** across the entire
 - **No DynamoDB TTL for Leases** (TTL deletion is asynchronous and can lag up to 48 hours; EventBridge Scheduler enforces deterministic expiry)
 
 ## Third-Party Policy
-- **No third-party APIs or SaaS** (no Mapbox, Google Maps, OpenStreetMap tiles, Firebase, Auth0, or hosted DBs).
-- Map rendering uses open-source **MapLibre GL JS** bundled locally in Vite, fetching map style/tiles **exclusively from Amazon Location Service**.
+- **Approved External Feed (1 only):** **Open-Meteo** (`api.open-meteo.com`, free open-access API, zero API key, zero billing) for live New Delhi temperature/rainfall (`LIVE` mode), with automatic deterministic fallback to `REPLAY` mode if unreachable.
+- **No other third-party APIs or SaaS** (no Mapbox, Google Maps, OpenStreetMap tiles, Firebase, Auth0, or hosted DBs).
