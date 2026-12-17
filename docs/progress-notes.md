@@ -46,3 +46,7 @@ Track every feature, AWS resource, and verification step here so each milestone 
   - Screen 1 (`CoordinatorScreen`): Priority-sorted shelter list with stale flags, depot cards, Amazon Location map, Min-Cost-Flow plan generator/approver, manual override with reason, and "Why" breakdown panel.
   - Screen 3 (`ShelterScreen`): Tonight's need stepper + urgency + cold exposure toggle, 6-digit receipt verification with partial-delivery dispute banner.
 - **Tests & Docs:** 14/14 backend tests, 3/3 frontend tests, `README.md` with Mermaid architecture diagram.
+
+## Step 9 — Night Dispatch Ledger Redesign, Weather Triggers, Kit Builder & Stress Test
+- **Design System:** Paper (`#F4EFE6`) for Coordinator/Zones/Kit/Shelter; Night (`#14161A`) for Demo Entry/Volunteer/Proof Lab; single Ember accent (`#D9531E`); self-hosted `Barlow Condensed`, `IBM Plex Sans`, and `JetBrains Mono` (`tabular-nums`); zero gradients/shadows/icon circles/emoji.
+- **New Domain Features:** Weather triggers (`PRE_SURGE_48H`, `RAIN_DAMAGE_RESET`, `FOG_RAIL_SURGE` via `POST /weather/simulate`), Zone cooldowns & under-service map (`ZonesWeatherScreen`), Thermal Kit Builder (`POST /kits/build`, `KitDrawer`), EN/HI bilingual toggle on Volunteer & Shelter mobile screens, short railway-style IDs (`A-XXX`, `txn`), and `scripts/stress_test.py` (`5000 concurrent claims on 100 units: 5 committed, 4995 rejected, 0 oversold`).

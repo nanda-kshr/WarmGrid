@@ -51,6 +51,21 @@ Plus a live cross-check asserting `sum(RESERVED assignments) == hub.reserved` an
 
 ---
 
+## Screens (Night Dispatch Ledger)
+- **Demo Entry (`#landing`):** 5-second judge entry, live summary strip, provenance badges, role doors.
+- **Coordinator Console (`#coordinator`):** Ranked sites table with cooldown/stale chips, tonight's plan table, "Why" score breakdown + manual overrides, sticky reroute banner, and monospace event tape.
+- **Zones & Weather (`#zones`):** Desaturated Delhi zone under-service map with cooldown hatching, weather strip (`LIVE`/`REPLAY`), triggers timeline (`PRE_SURGE_48H`, `RAIN_DAMAGE_RESET`), and weather simulation buttons.
+- **Kit Builder Drawer:** Converts raw blanket counts into warmth units (`wool 2 kg + ground mats/tarpaulins`), blocking thin blankets below 8 °C.
+- **Volunteer Phone (`#volunteer`):** Night mode, 56 px+ thumb CTAs, Hindi/English toggle, lease countdown, offline pending queue simulation, and 6-digit handoff step.
+- **Shelter Phone (`#shelter`):** Paper mode, Hindi/English toggle, tonight's need stepper, urgency chips, wet-bedding toggle, and 6-digit receipt confirmation.
+- **Proof Lab (`#proof`):** Pinned conservation invariant bar, 6 scenario buttons, live lease countdowns, Nearest-First vs WarmGrid benchmark, and full-width audit log.
+
+## Stress Test (`scripts/stress_test.py`)
+```zsh
+.venv/bin/python scripts/stress_test.py
+# Measured: 5000 concurrent claims on 100 units: 5 committed (100 units), 4995 rejected, 0 oversold (invariant_ok=True, 16.12s)
+```
+
 ## Run Tests & Benchmark Locally
 
 ### Backend (Python 3.12+ & `moto`)
