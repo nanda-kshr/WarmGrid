@@ -1,0 +1,313 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: WarmGrid - Deterministic Winter Relief Coordinator (Blanket Run, Winter Hacks 2026)
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: prod
+  DefaultLeaseSeconds:
+    Type: Number
+    Default: 900
+    Description: Default pickup lease duration in seconds (900s = 15 min)
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 15
+    MemorySize: 256
+    Architectures:
+      - arm64
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref WarmGridTable
+        DEFAULT_LEASE_SECONDS: !Ref DefaultLeaseSeconds
+        POWERTOOLS_SERVICE_NAME: warmgrid
+        LOG_LEVEL: INFO
+
+Resources:
+  WarmGridTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "WarmGridTable-${EnvironmentName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  WarmGridHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - X-Idempotency-Key
+
+  WarmGridLeaseExpirerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/warmgrid-lease-expirer-${EnvironmentName}"
+      RetentionInDays: 7
+
+  WarmGridApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/warmgrid-api-${EnvironmentName}"
+      RetentionInDays: 7
+
+  WarmGridLeaseExpirerFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: WarmGridLeaseExpirerLogGroup
+    Properties:
+      FunctionName: !Sub "warmgrid-lease-expirer-${EnvironmentName}"
+      CodeUri: backend/
+      Handler: src.handlers.lease_expirer.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WarmGridTable
+
+  WarmGridSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "warmgrid-scheduler-role-${EnvironmentName}-${AWS::Region}"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeLeaseExpirerLambda
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt WarmGridLeaseExpirerFunction.Arn
+
+  WarmGridApiFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: WarmGridApiLogGroup
+    Properties:
+      FunctionName: !Sub "warmgrid-api-${EnvironmentName}"
+      CodeUri: backend/
+      Handler: src.handlers.api.lambda_handler
+      Environment:
+        Variables:
+          LEASE_EXPIRER_ARN: !GetAtt WarmGridLeaseExpirerFunction.Arn
+          SCHEDULER_ROLE_ARN: !GetAtt WarmGridSchedulerRole.Arn
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WarmGridTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - scheduler:CreateSchedule
+                - scheduler:DeleteSchedule
+                - scheduler:GetSchedule
+              Resource: !Sub "arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/warmgrid-*"
+            - Effect: Allow
+              Action: iam:PassRole
+              Resource: !GetAtt WarmGridSchedulerRole.Arn
+      Events:
+        GetHealth:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /health
+            Method: GET
+        GetState:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /state
+            Method: GET
+        PostSeed:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /seed
+            Method: POST
+        PostClaim:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /claims
+            Method: POST
+        PostRace:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /claims/race
+            Method: POST
+        PostPickup:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /assignments/{id}/pickup
+            Method: POST
+        PostExpireNow:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /assignments/{id}/expire
+            Method: POST
+        PostReroute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /assignments/{id}/reroute
+            Method: POST
+        PostDeliver:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /assignments/{id}/deliver
+            Method: POST
+        PostReconcile:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /assignments/{id}/reconcile
+            Method: POST
+        PostShelterDemand:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /shelters/{id}/demand
+            Method: POST
+        GetOptimize:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /optimize
+            Method: GET
+        GetBenchmark:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /benchmark
+            Method: GET
+        GetAudit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /audit
+            Method: GET
+
+  WarmGridLocationMap:
+    Type: AWS::Location::Map
+    Properties:
+      MapName: !Sub "WarmGridDelhiMap-${EnvironmentName}"
+      Description: Vector map of Delhi-NCR for WarmGrid winter relief operations
+      Configuration:
+        Style: VectorHereExplore
+
+  WarmGridLocationAPIKey:
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: !Sub "WarmGridMapKey-${EnvironmentName}"
+      Description: Scoped read-only key for WarmGrid MapLibre tiles
+      NoExpiry: true
+      Restrictions:
+        AllowActions:
+          - "geo:GetMap*"
+        AllowResources:
+          - !GetAtt WarmGridLocationMap.Arn
+
+  WarmGridFrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "warmgrid-frontend-${EnvironmentName}-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  WarmGridWebLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/warmgrid-web-${EnvironmentName}"
+      RetentionInDays: 7
+
+  WarmGridWebFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: WarmGridWebLogGroup
+    Properties:
+      FunctionName: !Sub "warmgrid-web-${EnvironmentName}"
+      CodeUri: backend/
+      Handler: src.handlers.web.lambda_handler
+      Environment:
+        Variables:
+          FRONTEND_BUCKET: !Ref WarmGridFrontendBucket
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref WarmGridFrontendBucket
+      Events:
+        GetIndex:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /
+            Method: GET
+        GetAssets:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmGridHttpApi
+            Path: /assets/{proxy+}
+            Method: GET
+
+Outputs:
+  ApiEndpoint:
+    Description: HTTP API endpoint URL
+    Value: !Sub "https://${WarmGridHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  TableName:
+    Description: DynamoDB table name
+    Value: !Ref WarmGridTable
+  LocationMapName:
+    Description: Amazon Location Service Map Name
+    Value: !Ref WarmGridLocationMap
+  LocationAPIKeyName:
+    Description: Amazon Location Service API Key Name (retrieve secret string via aws location describe-key)
+    Value: !Ref WarmGridLocationAPIKey
+  ApiFunctionLogGroup:
+    Description: CloudWatch Log Group for API Lambda (shows TransactionCanceledException in demo)
+    Value: !Ref WarmGridApiLogGroup
+  LeaseExpirerLogGroup:
+    Description: CloudWatch Log Group for Lease Expirer Lambda
+    Value: !Ref WarmGridLeaseExpirerLogGroup
+  FrontendBucketName:
+    Description: Private S3 bucket storing compiled WarmGrid frontend assets
+    Value: !Ref WarmGridFrontendBucket
+  FrontendUrl:
+    Description: Live HTTPS URL for WarmGrid Control Room
+    Value: !Sub "https://${WarmGridHttpApi}.execute-api.${AWS::Region}.amazonaws.com/"
