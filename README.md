@@ -12,11 +12,12 @@
 2. **No-shows:** a volunteer reserves stock and never collects it, so it sits locked while shelters wait.
 3. **Demand changes mid-route:** a shelter gets blankets from someone else, but a volunteer is still carrying the full load there.
 4. **Nearest-first bias:** easy-to-reach shelters get everything, and critical ones further away get nothing.
-5. **Stale information:** last night's need is treated as tonight's.
+5. **Stale information & hidden cold-wave surges:** last night's need is treated as tonight's. WarmGrid runs an in-Lambda **Ridge Regression ML Surge Forecaster** (`ml_forecaster.py`, 5-fold CV verified) over temperature, rainfall, rail/open-air exposure, and staleness to predict tonight's surge (`+units ± margin`) on unconfirmed sites.
 6. **Unverified delivery:** "delivered" is ticked, but 3 of 30 blankets never arrived and nobody notices.
 7. **Counting blankets, not warmth:** a thin ₹70 blanket is counted the same as a heavy wool one, so people still get cold. WarmGrid counts warmth and adds ground mats and caps/tarpaulins where needed.
 8. **Some places are over-served, others invisible:** many groups hand out at the same famous spots (AIIMS, Bangla Sahib), while railway areas and outer districts, where many deaths were recorded, get almost nothing. WarmGrid cools down saturated zones and boosts missed ones.
 9. **Rain and cold snaps catch NGOs off guard:** wet bedding becomes useless overnight, and relief starts only after bad news. WarmGrid reads weather alerts to pre-alert volunteers and reset wet zones.
+10. **Unstructured Hinglish/Hindi field reports:** at 1 AM, caretakers and volunteers send messy radio/WhatsApp messages instead of structured forms. WarmGrid parses Hinglish/Hindi updates (`field_triage.py`) into 1-click confirmed demand or reroute proposals.
 
 ---
 
@@ -24,21 +25,21 @@
 
 ```mermaid
 flowchart LR
-    UI["5-Screen React Control Room\n(Landing · Ops · Coordinator · Volunteer · Shelter)"]
-    MAP["Amazon Location Service\n(WarmGridDelhiMap-prod)"]
+    UI["7-Screen Night Dispatch Ledger\n(Entry · Coordinator · Zones · Kit · Volunteer · Shelter · Proof)"]
+    METEO["Open-Meteo Live Delhi Weather\n(ap-southeast-2 → REPLAY fallback)"]
     APIGW["Amazon API Gateway\n(HTTP API v2)"]
-    WEB["WarmGridWebFunction\n(Private S3 Proxy)"]
+    WEB["WarmGridWebFunction\n(Private S3 Proxy + Self-Hosted Fonts)"]
     S3["Private S3 Bucket\n(Compiled Vite Assets)"]
-    API["WarmGridApiFunction\n(Transactions + NetworkX Solver)"]
-    EXP["WarmGridLeaseExpirerFunction"]
+    API["WarmGridApiFunction\n(TransactWriteItems · NetworkX MCF\nRidge ML Forecaster · Hinglish Triage)"]
+    EXP["WarmGridLeaseExpirerFunction\n(Deterministic 15-min Expiry)"]
     DDB["Amazon DynamoDB\n(WarmGridTable-prod · Single-Table)"]
-    EB["EventBridge Scheduler\n(15-min Pickup Leases)"]
+    EB["EventBridge Scheduler\n(One-Shot Lease Schedules)"]
     CW["Amazon CloudWatch Logs\n(ConditionalCheckFailed + Audit)"]
 
-    UI --> MAP
     UI --> APIGW
     APIGW --> WEB --> S3
     APIGW --> API --> DDB
+    API <--> METEO
     API --> EB --> EXP --> DDB
     API --> CW
     EXP --> CW
@@ -60,6 +61,7 @@ Plus a live cross-check asserting `sum(RESERVED assignments) == hub.reserved` an
 3. **Mid-Route Split Rerouting:** When a shelter's demand drops while a volunteer is `IN_TRANSIT`, WarmGrid atomically splits the assignment to divert excess blankets directly to an urgent shelter while keeping inventory `IN_TRANSIT`.
 4. **6-Digit Chain of Custody:** Partial deliveries (`30` sent, `27` received) mark the `3` missing blankets `PARTIAL_DISPUTED` until reconciled back to hub or confirmed delivered.
 5. **Urgency-Tiered Min-Cost Flow vs. Nearest-First:** Benchmarked live on Delhi DUSIB shelter coordinates (`100%` critical demand fulfilled vs `0%` under greedy nearest-first scarcity).
+6. **ML Surge Forecaster & Hinglish Field Triage:** A pure-Python **Ridge Regression** model (`ml_forecaster.py`, 5-fold cross-validated MAE/R²) predicts tonight's surge on stale/cold/rail sites, while `field_triage.py` converts messy Hinglish/Hindi radio notes (*"Okhla mein 20 mil gaye, ab sirf 10 chahiye"*) into 1-click confirmed demand/reroute proposals (leaving all DynamoDB inventory locks 100% deterministic; managed AWS Bedrock/Comprehend/Translate are disabled on this sandbox account by Organization SCP).
 
 *(Note: Shelter locations use DUSIB-inspired Delhi coordinates; live Delhi weather comes from **Open-Meteo** with automatic `REPLAY` fallback; demand, depot stock, and volunteer telemetry are simulated.)*
 

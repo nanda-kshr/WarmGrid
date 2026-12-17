@@ -49,4 +49,9 @@ Track every feature, AWS resource, and verification step here so each milestone 
 
 ## Step 9 — Night Dispatch Ledger Redesign, Weather Triggers, Kit Builder & Stress Test
 - **Design System:** Paper (`#F4EFE6`) for Coordinator/Zones/Kit/Shelter; Night (`#14161A`) for Demo Entry/Volunteer/Proof Lab; single Ember accent (`#D9531E`); self-hosted `Barlow Condensed`, `IBM Plex Sans`, and `JetBrains Mono` (`tabular-nums`); zero gradients/shadows/icon circles/emoji.
-- **New Domain Features:** Weather triggers (`PRE_SURGE_48H`, `RAIN_DAMAGE_RESET`, `FOG_RAIL_SURGE` via `POST /weather/simulate`), live Open-Meteo Delhi sync (`POST /weather/live` with `REPLAY` fallback), Zone cooldowns & under-service map (`ZonesWeatherScreen`), Thermal Kit Builder (`POST /kits/build`, `KitDrawer`), EN/HI bilingual toggle on Volunteer & Shelter mobile screens, geometric SVG logo/favicon (`warmgrid-mark.svg`) + ledger technical icons, short railway-style IDs (`A-XXX`, `txn`), and `scripts/stress_test.py` (`5000 concurrent claims on 100 units: 5 committed, 4995 rejected, 0 oversold`).
+## Step 10 — ML Demand Surge Forecaster & Hinglish Field Triage
+- **AWS AI SCP Check:** Verified `Bedrock Converse` (`ValidationException: Operation not allowed`) and `Translate`/`Comprehend` (`AccessDeniedException` under SCP `p-n4l69bq0`) are blocked on account `936447319169`.
+- **Delivered In-Lambda ($0 cost, zero SCP conflict):**
+  - `ml_forecaster.py`: Pure-Python Ridge Regression with 5-fold CV (`cv_mae_units`, `cv_r2`) predicting cold-wave/rain/staleness surge per site (`GET /ml/forecast` & inside `GET /state`).
+  - `field_triage.py`: Hinglish/Hindi radio note parser (`POST /triage/parse`) outputting 1-click confirmed Coordinator updates.
+  - Updated `CoordinatorScreen`, `ProofLabScreen`, and `README.md` Mermaid architecture diagram.

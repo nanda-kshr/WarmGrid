@@ -20,7 +20,7 @@ Goal: Production-grade AWS architecture costing **< $2 total** across the entire
 ## Services Intentionally Excluded (Cost & Complexity Discipline)
 - **No NAT Gateway / VPC** (~$32/mo fixed burn avoided; Lambda talks directly to DynamoDB/EventBridge/CloudWatch over AWS HTTPS endpoints)
 - **No RDS / ElastiCache / OpenSearch domains** (no hourly idle compute burn)
-- **No Bedrock / SageMaker** (deterministic transactions and Min-Cost-Flow optimization are faster, cheaper, and provably correct)
+- **No Bedrock / SageMaker / Comprehend / Translate** (Bedrock `Converse` returned `ValidationException: Operation not allowed` and Translate/Comprehend returned SCP `AccessDeniedException` under `p-n4l69bq0`; in-Lambda pure-Python Ridge Regression ML and deterministic Hinglish NLP run inside `WarmGridApiFunction` at $0 extra cost while keeping `TransactWriteItems` 100% deterministic)
 - **No DynamoDB TTL for Leases** (TTL deletion is asynchronous and can lag up to 48 hours; EventBridge Scheduler enforces deterministic expiry)
 
 ## Third-Party Policy
