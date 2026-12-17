@@ -12,9 +12,11 @@ export interface WeatherTrigger {
 
 export interface WeatherState {
   min_temp_c: string | number;
+  current_temp_c?: string | number;
   rainfall_24h_mm: string | number;
   alert: string;
   mode: "LIVE" | "REPLAY";
+  source?: string;
   thin_blanket_blocked?: boolean;
   triggers: WeatherTrigger[];
 }

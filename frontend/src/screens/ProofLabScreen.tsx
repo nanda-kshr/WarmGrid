@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AlertTriangle, Clock, CloudRain, GitBranch, RotateCcw, Zap } from "lucide-react";
 import type { AppState, BenchmarkResponse, RaceResponse } from "../types";
 
 interface Props {
@@ -171,22 +172,22 @@ export function ProofLabScreen({
           </div>
           <div className="row-gap">
             <button type="button" className="btn btn-ember" disabled={busy} onClick={handleRace}>
-              Race
+              <Zap size={14} strokeWidth={1.8} /> Race
             </button>
             <button type="button" className="btn" disabled={busy} onClick={handleNoShow}>
-              No-show
+              <Clock size={14} strokeWidth={1.8} /> No-show
             </button>
             <button type="button" className="btn" disabled={busy} onClick={handleDemandDrop}>
-              Demand ↓
+              <GitBranch size={14} strokeWidth={1.8} /> Demand ↓
             </button>
             <button type="button" className="btn" disabled={busy} onClick={handlePartial}>
-              Partial delivery
+              <AlertTriangle size={14} strokeWidth={1.8} /> Partial delivery
             </button>
             <button type="button" className="btn" disabled={busy} onClick={handleRain}>
-              Rain trigger
+              <CloudRain size={14} strokeWidth={1.8} /> Rain trigger
             </button>
             <button type="button" className="btn" disabled={busy} onClick={handleReset}>
-              Reset
+              <RotateCcw size={14} strokeWidth={1.8} /> Reset
             </button>
           </div>
 

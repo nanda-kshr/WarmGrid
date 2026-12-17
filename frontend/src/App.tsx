@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { Building2, CloudRain, Compass, LayoutGrid, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import warmgridMark from "./assets/warmgrid-mark.svg";
 import { warmgridApi } from "./api";
 import { CoordinatorScreen } from "./screens/CoordinatorScreen";
 import { LandingScreen } from "./screens/LandingScreen";
@@ -8,13 +10,13 @@ import { VolunteerScreen } from "./screens/VolunteerScreen";
 import { ZonesWeatherScreen } from "./screens/ZonesWeatherScreen";
 import type { AppState, BenchmarkResponse, ScreenId } from "./types";
 
-const SCREENS: Array<{ id: ScreenId; label: string; dark: boolean }> = [
-  { id: "landing", label: "Entry", dark: true },
-  { id: "coordinator", label: "Coordinator", dark: false },
-  { id: "zones", label: "Zones & Weather", dark: false },
-  { id: "volunteer", label: "Volunteer", dark: true },
-  { id: "shelter", label: "Shelter", dark: false },
-  { id: "proof", label: "Proof Lab", dark: true },
+const SCREENS: Array<{ id: ScreenId; label: string; dark: boolean; icon: typeof LayoutGrid }> = [
+  { id: "landing", label: "Entry", dark: true, icon: Compass },
+  { id: "coordinator", label: "Coordinator", dark: false, icon: LayoutGrid },
+  { id: "zones", label: "Zones & Weather", dark: false, icon: CloudRain },
+  { id: "volunteer", label: "Volunteer", dark: true, icon: Truck },
+  { id: "shelter", label: "Shelter", dark: false, icon: Building2 },
+  { id: "proof", label: "Proof Lab", dark: true, icon: ShieldCheck },
 ];
 
 function readHashScreen(): ScreenId {
@@ -98,19 +100,24 @@ export function App() {
       <header className="ledger-nav">
         <div className="nav-left">
           <button type="button" className="brand-link" onClick={() => navigate("landing")}>
-            WarmGrid
+            <img src={warmgridMark} alt="" width={22} height={22} className="brand-mark" />
+            <span>WarmGrid</span>
           </button>
           <nav className="nav-links" aria-label="Primary Views">
-            {SCREENS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={`nav-btn ${screen === s.id ? "nav-btn-active" : ""}`}
-                onClick={() => navigate(s.id)}
-              >
-                {s.label}
-              </button>
-            ))}
+            {SCREENS.map((s) => {
+              const Icon = s.icon;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`nav-btn ${screen === s.id ? "nav-btn-active" : ""}`}
+                  onClick={() => navigate(s.id)}
+                >
+                  <Icon size={13} strokeWidth={1.8} />
+                  <span>{s.label}</span>
+                </button>
+              );
+            })}
           </nav>
         </div>
 
@@ -121,7 +128,8 @@ export function App() {
             </span>
           )}
           <button type="button" className="btn btn-sm" onClick={handleReset} disabled={busy}>
-            Reset
+            <RotateCcw size={13} strokeWidth={1.8} />
+            <span>Reset</span>
           </button>
         </div>
       </header>
@@ -183,6 +191,11 @@ export function App() {
               onSimulateWeather={(trigger) =>
                 withRefresh(async () => {
                   await warmgridApi.simulateWeather(trigger);
+                })
+              }
+              onSyncLiveWeather={() =>
+                withRefresh(async () => {
+                  await warmgridApi.syncLiveWeather();
                 })
               }
             />

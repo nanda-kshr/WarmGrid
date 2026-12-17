@@ -116,6 +116,11 @@ export const warmgridApi = {
       method: "POST",
       body: JSON.stringify({ trigger, actor: "Zones-Simulator" }),
     }),
+  syncLiveWeather: () =>
+    request<{ weather: AppState["weather"]; state: AppState }>("/weather/live", {
+      method: "POST",
+      body: "{}",
+    }),
   buildKit: (payload: { target_warmth: number; min_temp_c: number; exposure: string }) =>
     request<KitComparison>("/kits/build", {
       method: "POST",

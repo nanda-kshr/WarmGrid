@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { CloudFog, CloudRain, RefreshCw, Thermometer } from "lucide-react";
 import type { AppState } from "../types";
 
 interface Props {
   state: AppState;
   busy: boolean;
   onSimulateWeather: (trigger: "HEAVY_RAIN" | "COLD_WAVE" | "FOG_ALERT") => Promise<void>;
+  onSyncLiveWeather: () => Promise<void>;
 }
 
 const MIN_LAT = 28.50;
@@ -25,7 +27,7 @@ function emberFill(weight: number): string {
   return "#EBD8C8";
 }
 
-export function ZonesWeatherScreen({ state, busy, onSimulateWeather }: Props) {
+export function ZonesWeatherScreen({ state, busy, onSimulateWeather, onSyncLiveWeather }: Props) {
   const [selectedSiteId, setSelectedSiteId] = useState(state.shelters[0]?.shelter_id || "SH-SARAI");
   const selected = state.shelters.find((s) => s.shelter_id === selectedSiteId) || state.shelters[0];
   const weather = state.weather;
@@ -35,6 +37,7 @@ export function ZonesWeatherScreen({ state, busy, onSimulateWeather }: Props) {
       {/* Top Weather Strip */}
       <div className="weather-strip">
         <div className="row-gap mono">
+          {weather?.current_temp_c && <span>Now: <b>{weather.current_temp_c} °C</b></span>}
           <span>Min temp: <b>{weather?.min_temp_c ?? "6.4"} °C</b></span>
           <span>24h rainfall: <b>{weather?.rainfall_24h_mm ?? "0.0"} mm</b></span>
           <span>Alert: <b>{weather?.alert ?? "Cold Day Alert"}</b></span>
@@ -44,6 +47,14 @@ export function ZonesWeatherScreen({ state, busy, onSimulateWeather }: Props) {
         </div>
 
         <div className="row-gap">
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={busy}
+            onClick={onSyncLiveWeather}
+          >
+            <RefreshCw size={12} strokeWidth={1.8} /> Sync LIVE Delhi
+          </button>
           <span className="muted mono">Simulate:</span>
           <button
             type="button"
@@ -51,7 +62,7 @@ export function ZonesWeatherScreen({ state, busy, onSimulateWeather }: Props) {
             disabled={busy}
             onClick={() => onSimulateWeather("HEAVY_RAIN")}
           >
-            Heavy rain
+            <CloudRain size={12} strokeWidth={1.8} /> Heavy rain
           </button>
           <button
             type="button"
@@ -59,7 +70,7 @@ export function ZonesWeatherScreen({ state, busy, onSimulateWeather }: Props) {
             disabled={busy}
             onClick={() => onSimulateWeather("COLD_WAVE")}
           >
-            Cold wave forecast
+            <Thermometer size={12} strokeWidth={1.8} /> Cold wave forecast
           </button>
           <button
             type="button"
@@ -67,7 +78,7 @@ export function ZonesWeatherScreen({ state, busy, onSimulateWeather }: Props) {
             disabled={busy}
             onClick={() => onSimulateWeather("FOG_ALERT")}
           >
-            Fog alert
+            <CloudFog size={12} strokeWidth={1.8} /> Fog alert
           </button>
         </div>
       </div>

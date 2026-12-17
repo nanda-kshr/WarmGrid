@@ -310,6 +310,8 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
 
     await user.click(screen.getByRole("button", { name: /Zones & Weather/i }));
     expect(screen.getByRole("img", { name: /Delhi Zone Map/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Sync LIVE Delhi/i }));
+    expect(calls.some((c) => c.endsWith("/weather/live"))).toBe(true);
     await user.click(screen.getByRole("button", { name: /Heavy rain/i }));
     expect(calls.some((c) => c.endsWith("/weather/simulate"))).toBe(true);
   });
