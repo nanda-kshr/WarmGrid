@@ -11,12 +11,12 @@ import { ZonesWeatherScreen } from "./screens/ZonesWeatherScreen";
 import type { AppState, BenchmarkResponse, ScreenId } from "./types";
 
 const SCREENS: Array<{ id: ScreenId; label: string; dark: boolean; icon: typeof LayoutGrid }> = [
-  { id: "landing", label: "Entry", dark: true, icon: Compass },
-  { id: "coordinator", label: "Coordinator", dark: false, icon: LayoutGrid },
-  { id: "zones", label: "Zones & Weather", dark: false, icon: CloudRain },
-  { id: "volunteer", label: "Volunteer", dark: true, icon: Truck },
-  { id: "shelter", label: "Shelter", dark: false, icon: Building2 },
-  { id: "proof", label: "Proof Lab", dark: true, icon: ShieldCheck },
+  { id: "landing", label: "Start", dark: true, icon: Compass },
+  { id: "coordinator", label: "1 · Coordinator", dark: false, icon: LayoutGrid },
+  { id: "volunteer", label: "2 · Volunteer", dark: true, icon: Truck },
+  { id: "shelter", label: "3 · Shelter", dark: false, icon: Building2 },
+  { id: "zones", label: "Weather & Map", dark: false, icon: CloudRain },
+  { id: "proof", label: "Judge Proof Lab", dark: true, icon: ShieldCheck },
 ];
 
 function readHashScreen(): ScreenId {
@@ -124,12 +124,12 @@ export function App() {
         <div className="nav-right">
           {state && (
             <span className={`chip ${state.invariant.ok ? "chip-green" : "chip-red"}`}>
-              INVARIANT {state.invariant.ok ? "OK" : "FAIL"}
+              STOCK CHECK {state.invariant.ok ? "OK" : "FAIL"}
             </span>
           )}
           <button type="button" className="btn btn-sm" onClick={handleReset} disabled={busy}>
             <RotateCcw size={13} strokeWidth={1.8} />
-            <span>Reset</span>
+            <span>Reset Demo</span>
           </button>
         </div>
       </header>
@@ -152,6 +152,7 @@ export function App() {
             <CoordinatorScreen
               state={state}
               busy={busy}
+              onNavigate={navigate}
               onGeneratePlan={async () => {
                 setBusy(true);
                 setError(null);
@@ -194,6 +195,7 @@ export function App() {
             <ZonesWeatherScreen
               state={state}
               busy={busy}
+              onNavigate={navigate}
               onSimulateWeather={(trigger) =>
                 withRefresh(async () => {
                   await warmgridApi.simulateWeather(trigger);
@@ -211,6 +213,7 @@ export function App() {
             <VolunteerScreen
               state={state}
               busy={busy}
+              onNavigate={navigate}
               onClaimPickup={async (pickup, volunteerId) => {
                 setBusy(true);
                 setError(null);
@@ -254,6 +257,7 @@ export function App() {
             <ShelterScreen
               state={state}
               busy={busy}
+              onNavigate={navigate}
               onUpdateDemand={(payload) =>
                 withRefresh(async () => {
                   await warmgridApi.updateDemand(payload);
@@ -273,6 +277,7 @@ export function App() {
               state={state}
               benchmark={benchmark}
               busy={busy}
+              onNavigate={navigate}
               onRunRace={() =>
                 withRefresh(() =>
                   warmgridApi.simulateRace({

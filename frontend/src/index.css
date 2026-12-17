@@ -514,3 +514,159 @@ input, select {
 .text-amber { color: var(--status-amber); }
 .text-red { color: var(--status-red); }
 .row-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Role Guide Banner + Simplified Role Doors + Progressive Disclosure */
+.role-guide-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--ember);
+  background: var(--surface-color);
+  border-radius: 3px;
+  margin-bottom: 12px;
+}
+.role-guide-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 920px;
+}
+.role-guide-title {
+  font-size: 1.08rem;
+}
+.role-guide-why {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-main);
+}
+.role-guide-next {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.role-guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip-ember-solid {
+  background: var(--ember);
+  border-color: var(--ember);
+  color: #FFFFFF;
+}
+
+.entry-subpitch {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--text-muted);
+  max-width: 720px;
+}
+.tour-strip {
+  border: 1px solid var(--border-color);
+  background: var(--surface-color);
+  border-radius: 3px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tour-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .tour-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .tour-grid { grid-template-columns: 1fr; }
+}
+.tour-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  border: 1px solid var(--border-color);
+  background: var(--bg-color);
+  color: var(--text-main);
+  padding: 12px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.tour-card:hover {
+  border-color: var(--ember);
+}
+.tour-card-step {
+  font-size: 0.72rem;
+  color: var(--ember);
+  font-weight: 700;
+}
+.tour-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  text-transform: uppercase;
+}
+.tour-card-who {
+  font-size: 0.78rem;
+  color: var(--text-main);
+}
+.tour-card-why {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.scenario-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .scenario-grid { grid-template-columns: 1fr; }
+}
+.scenario-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-color);
+  color: var(--text-main);
+  border-radius: 3px;
+  padding: 9px 10px;
+}
+.scenario-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.step-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.step-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 3px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+.step-pill-active {
+  border-color: var(--ember);
+  color: var(--ember);
+  font-weight: 700;
+}
+.disclosure-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}

@@ -9,6 +9,48 @@ interface Props {
   onReset: () => Promise<void>;
 }
 
+const ROLE_CARDS: Array<{
+  id: ScreenId;
+  step: string;
+  title: string;
+  who: string;
+  why: string;
+  icon: typeof LayoutGrid;
+}> = [
+  {
+    id: "coordinator",
+    step: "STEP 1 · PLAN",
+    title: "Coordinator",
+    who: "NGO Dispatch Lead",
+    why: "See urgent Delhi shelters ranked fairly, build warm-kit deliveries, and approve tonight's dispatch plan.",
+    icon: LayoutGrid,
+  },
+  {
+    id: "volunteer",
+    step: "STEP 2 · DELIVER",
+    title: "Volunteer (Phone)",
+    who: "Field Driver / Volunteer",
+    why: "Claim an open pickup with an exclusive 15-min lock so two drivers never race for the same blankets.",
+    icon: Truck,
+  },
+  {
+    id: "shelter",
+    step: "STEP 3 · CONFIRM",
+    title: "Shelter (Phone)",
+    who: "Night Shelter Manager",
+    why: "Report tonight's demand or rain damage, and confirm exact blanket counts with a 6-digit handoff code.",
+    icon: Building2,
+  },
+  {
+    id: "proof",
+    step: "STEP 4 · VERIFY",
+    title: "Judge Proof Lab",
+    who: "Judges & Engineers",
+    why: "Trigger live double-claim races, no-show timeouts, mid-route reroutes, and inspect real benchmark proof.",
+    icon: ShieldCheck,
+  },
+];
+
 export function LandingScreen({ state, busy, onNavigate, onReset }: Props) {
   const totalAvail = state.invariant.totals.available;
   const coolingZones = state.shelters.filter((s) => Number(s.cooldown_hours || 0) > 0).length;
@@ -18,13 +60,18 @@ export function LandingScreen({ state, busy, onNavigate, onReset }: Props) {
     <section className="entry-shell" aria-label="WarmGrid Demo Entry">
       <div className="row-gap">
         <img src={warmgridMark} alt="WarmGrid mark" width={36} height={36} className="brand-mark" />
-        <span className="mono muted">WINTER DISPATCH LEDGER · BHARAT BUILDS TOUR</span>
+        <span className="mono muted">WINTER RELIEF DISPATCH · DELHI NIGHT SHELTERS</span>
       </div>
 
       <h1 className="entry-headline">Every blanket accounted for.</h1>
 
+      <p className="entry-subpitch">
+        WarmGrid coordinates emergency blanket drops across Delhi. Every view serves a specific person—start with Step 1
+        as the Coordinator, follow a pickup as a Volunteer, verify receipt at the Shelter, or test guarantees in the Proof Lab.
+      </p>
+
       <div className="entry-live-line mono" aria-label="Live System Summary">
-        {totalAvail} units in depots · {coolingZones} zones cooling down · invariant{" "}
+        {totalAvail} units in depots · {coolingZones} zones cooling down · stock invariant{" "}
         {state.invariant.ok ? "OK" : "FAIL"}
       </div>
 
@@ -32,11 +79,15 @@ export function LandingScreen({ state, busy, onNavigate, onReset }: Props) {
         <button
           type="button"
           className="btn btn-ember btn-thumb"
-          style={{ width: "auto", minWidth: "220px" }}
-          onClick={() => onNavigate("proof")}
+          style={{ width: "auto", minWidth: "240px" }}
+          onClick={() => onNavigate("coordinator")}
         >
-          <span>Open the live demo</span>
+          <span>Start Guided Walkthrough (Step 1)</span>
           <ArrowRight size={16} strokeWidth={2} />
+        </button>
+        <button type="button" className="btn btn-thumb" style={{ width: "auto" }} onClick={() => onNavigate("proof")}>
+          <ShieldCheck size={16} strokeWidth={1.8} />
+          <span>Open Judge Proof Lab</span>
         </button>
         <button type="button" className="btn-ghost row-gap" onClick={onReset} disabled={busy}>
           <RotateCcw size={13} strokeWidth={1.8} />
@@ -44,27 +95,33 @@ export function LandingScreen({ state, busy, onNavigate, onReset }: Props) {
         </button>
       </div>
 
-      <div className="door-strip" aria-label="Role Doors">
-        <button type="button" className="door-btn" onClick={() => onNavigate("coordinator")}>
-          <strong><LayoutGrid size={14} strokeWidth={1.8} /> Coordinator</strong>
-          <span>Sites, plan, why &amp; overrides</span>
-        </button>
-        <button type="button" className="door-btn" onClick={() => onNavigate("volunteer")}>
-          <strong><Truck size={14} strokeWidth={1.8} /> Volunteer (phone)</strong>
-          <span>Claim, countdown, deliver</span>
-        </button>
-        <button type="button" className="door-btn" onClick={() => onNavigate("shelter")}>
-          <strong><Building2 size={14} strokeWidth={1.8} /> Shelter (phone)</strong>
-          <span>Report need &amp; 6-digit code</span>
-        </button>
-        <button type="button" className="door-btn" onClick={() => onNavigate("zones")}>
-          <strong><CloudRain size={14} strokeWidth={1.8} /> Zones &amp; Weather</strong>
-          <span>Under-service &amp; rain triggers</span>
-        </button>
-        <button type="button" className="door-btn" onClick={() => onNavigate("proof")}>
-          <strong><ShieldCheck size={14} strokeWidth={1.8} /> Proof Lab</strong>
-          <span>Race, invariant &amp; benchmark</span>
-        </button>
+      <div className="tour-strip" aria-label="Role Doors">
+        <div className="row-gap" style={{ justifyContent: "space-between" }}>
+          <strong className="condensed" style={{ fontSize: "1.05rem" }}>
+            Choose a role to explore (Recommended order: Step 1 → Step 4)
+          </strong>
+          <button type="button" className="btn btn-sm" onClick={() => onNavigate("zones")}>
+            <CloudRain size={13} strokeWidth={1.8} />
+            <span>Open Weather &amp; Zone Map</span>
+          </button>
+        </div>
+
+        <div className="tour-grid">
+          {ROLE_CARDS.map((card) => {
+            const Icon = card.icon;
+            return (
+              <button key={card.id} type="button" className="tour-card" onClick={() => onNavigate(card.id)}>
+                <span className="mono tour-card-step">{card.step}</span>
+                <strong className="tour-card-title">
+                  <Icon size={15} strokeWidth={1.8} />
+                  <span>{card.title}</span>
+                </strong>
+                <span className="mono tour-card-who">Who: {card.who}</span>
+                <span className="tour-card-why">{card.why}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <footer className="provenance-strip">

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import type { AppState, Language, OpenPickup } from "../types";
+import { RoleGuideBanner } from "../components/RoleGuideBanner";
+import type { AppState, Language, OpenPickup, ScreenId } from "../types";
 
 interface Props {
   state: AppState;
   busy: boolean;
+  onNavigate: (screen: ScreenId) => void;
   onClaimPickup: (pickup: OpenPickup, volunteerId: string) => Promise<{ ok: boolean; error?: string }>;
   onConfirmPickup: (assignmentId: string, volunteerId: string) => Promise<void>;
   onAcknowledgeReroute: (assignmentId: string, volunteerId: string) => Promise<void>;
@@ -59,6 +61,7 @@ function formatCountdown(iso: string, nowMs: number): string {
 export function VolunteerScreen({
   state,
   busy,
+  onNavigate,
   onClaimPickup,
   onConfirmPickup,
   onAcknowledgeReroute,
@@ -121,8 +124,24 @@ export function VolunteerScreen({
   };
 
   return (
-    <section className="field-phone-wrap" aria-label="Volunteer Mobile View">
-      <div className="field-phone">
+    <div className="ledger-page">
+      <RoleGuideBanner
+        stepLabel="STEP 2 OF 4"
+        role="Volunteer Mobile View"
+        who="Field Driver / Volunteer (Hindi or English)"
+        why="Lock an open pickup exclusively for 15 minutes so nobody else wastes a trip for the same blankets."
+        nextAction="1) Click Claim on a pickup · 2) Collect from depot before timer ends · 3) Deliver & enter the Shelter's 6-digit code."
+        nextScreen={{ id: "shelter", label: "Next: Step 3 · Shelter" }}
+        onNavigate={onNavigate}
+      />
+
+      <section className="field-phone-wrap" aria-label="Volunteer Mobile View">
+        <div className="field-phone">
+          <div className="step-pills" aria-label="Volunteer workflow steps">
+            <span className={`step-pill ${!activeReserved && !activeTransit ? "step-pill-active" : ""}`}>1. Claim pickup</span>
+            <span className={`step-pill ${activeReserved ? "step-pill-active" : ""}`}>2. Collect (15m lock)</span>
+            <span className={`step-pill ${activeTransit ? "step-pill-active" : ""}`}>3. Deliver &amp; verify</span>
+          </div>
         <div className="field-top">
           <div>
             <h2>{t.title}</h2>
@@ -327,6 +346,7 @@ export function VolunteerScreen({
           </div>
         )}
       </div>
-    </section>
+      </section>
+    </div>
   );
 }

@@ -297,7 +297,7 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
     expect(screen.getByText(/80 units in depots · 1 zones cooling down/i)).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Open the live demo/i }));
+    await user.click(screen.getByRole("button", { name: /Open Judge Proof Lab/i }));
 
     expect(screen.getByText(/5,000 concurrent claims on 100 units/i)).toBeInTheDocument();
     expect(screen.getByText(/MAE 1\.42 units/i)).toBeInTheDocument();
@@ -352,10 +352,11 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
     );
 
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Coordinator$/i })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^1 · Coordinator$/i })).toBeInTheDocument());
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /^Coordinator$/i }));
+    await user.click(screen.getByRole("button", { name: /^1 · Coordinator$/i }));
+    expect(screen.getByText(/Who: NGO Control Room Dispatcher/i)).toBeInTheDocument();
     expect(screen.getByText(/Confirm\?/i)).toBeInTheDocument();
     expect(screen.getByText(/cooling 41h/i)).toBeInTheDocument();
 
@@ -366,12 +367,13 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
     await user.click(screen.getByRole("button", { name: /Accept kit/i }));
 
     expect(screen.getByText(/Predicted surge:/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Hinglish \/ Hindi Field Radio/i }));
     await user.click(screen.getByRole("button", { name: /Parse note/i }));
     await waitFor(() => expect(screen.getByRole("button", { name: /Apply update/i })).toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: /Apply update/i }));
     expect(calls.some((c) => c.endsWith("/demands"))).toBe(true);
 
-    await user.click(screen.getByRole("button", { name: /Zones & Weather/i }));
+    await user.click(screen.getByRole("button", { name: /^Weather & Map$/i }));
     expect(screen.getByRole("img", { name: /Delhi Zone Map/i })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Sync LIVE Delhi/i }));
     expect(calls.some((c) => c.endsWith("/weather/live"))).toBe(true);
@@ -409,14 +411,15 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
     );
 
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Volunteer$/i })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^2 · Volunteer$/i })).toBeInTheDocument());
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /^Volunteer$/i }));
+    await user.click(screen.getByRole("button", { name: /^2 · Volunteer$/i }));
+    expect(screen.getByText(/1\. Claim pickup/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Toggle Language/i }));
     expect(screen.getByText(/फील्ड डिस्पैच/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^Shelter$/i }));
+    await user.click(screen.getByRole("button", { name: /^3 · Shelter$/i }));
     await user.click(screen.getByRole("button", { name: /Confirm receipt/i }));
     await waitFor(() => expect(screen.getByText(/3 units marked disputed\./i)).toBeInTheDocument());
   });

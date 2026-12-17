@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Clock, CloudRain, GitBranch, RotateCcw, Zap } from "lucide-react";
-import type { AppState, BenchmarkResponse, RaceResponse } from "../types";
+import { RoleGuideBanner } from "../components/RoleGuideBanner";
+import type { AppState, BenchmarkResponse, RaceResponse, ScreenId } from "../types";
 
 interface Props {
   state: AppState;
   benchmark: BenchmarkResponse | null;
   busy: boolean;
+  onNavigate: (screen: ScreenId) => void;
   onRunRace: () => Promise<RaceResponse>;
   onRunScenario: (name: "noshow" | "demand-change" | "partial-delivery" | "rain-trigger") => Promise<Record<string, unknown>>;
   onApproveReroute: (assignmentId: string, keepQty: number, targetShelterId: string) => Promise<void>;
@@ -31,6 +33,7 @@ export function ProofLabScreen({
   state,
   benchmark,
   busy,
+  onNavigate,
   onRunRace,
   onRunScenario,
   onApproveReroute,
@@ -144,6 +147,16 @@ export function ProofLabScreen({
 
   return (
     <div className="ledger-page" aria-label="Proof Lab">
+      <RoleGuideBanner
+        stepLabel="STEP 4 OF 4 · JUDGES"
+        role="Judge Proof Lab"
+        who="Hackathon Judges & Systems Engineers"
+        why="Prove that WarmGrid never oversells blankets under double-claim races, releases abandoned pickups after 15 mins, and serves more critical shelters than Nearest-First."
+        nextAction="Click any 1-click stress scenario below (start with Race) and watch the Stock Invariant bar stay green."
+        nextScreen={{ id: "coordinator", label: "Explore Coordinator View" }}
+        onNavigate={onNavigate}
+      />
+
       {/* Pinned Invariant Bar */}
       <div
         className={`invariant-pinned mono ${state.invariant.ok ? "" : "invariant-pinned-fail"}`}
@@ -151,7 +164,7 @@ export function ProofLabScreen({
       >
         <div>
           <strong>
-            INVARIANT: available {t.available} + reserved {t.reserved} + in transit {t.in_transit} + delivered{" "}
+            STOCK INVARIANT: available {t.available} + reserved {t.reserved} + in transit {t.in_transit} + delivered{" "}
             {t.delivered} + disputed {t.disputed} = {t.total_received}{" "}
             <span className={state.invariant.ok ? "text-green" : "text-red"}>
               {state.invariant.ok ? "OK" : "FAIL"}
@@ -167,28 +180,49 @@ export function ProofLabScreen({
       <div className="proof-grid">
         <section className="ledger-panel">
           <div className="panel-title-row">
-            <h2>Scenarios</h2>
-            <span className="mono muted">AWS TransactWriteItems</span>
+            <div>
+              <h2>Interactive Failure &amp; Safety Tests</h2>
+              <div className="muted">Each button simulates a real emergency logistics edge case</div>
+            </div>
+            <span className="mono muted">DynamoDB Locks</span>
           </div>
-          <div className="row-gap">
-            <button type="button" className="btn btn-ember" disabled={busy} onClick={handleRace}>
-              <Zap size={14} strokeWidth={1.8} /> Race
-            </button>
-            <button type="button" className="btn" disabled={busy} onClick={handleNoShow}>
-              <Clock size={14} strokeWidth={1.8} /> No-show
-            </button>
-            <button type="button" className="btn" disabled={busy} onClick={handleDemandDrop}>
-              <GitBranch size={14} strokeWidth={1.8} /> Demand ↓
-            </button>
-            <button type="button" className="btn" disabled={busy} onClick={handlePartial}>
-              <AlertTriangle size={14} strokeWidth={1.8} /> Partial delivery
-            </button>
-            <button type="button" className="btn" disabled={busy} onClick={handleRain}>
-              <CloudRain size={14} strokeWidth={1.8} /> Rain trigger
-            </button>
-            <button type="button" className="btn" disabled={busy} onClick={handleReset}>
-              <RotateCcw size={14} strokeWidth={1.8} /> Reset
-            </button>
+          <div className="scenario-grid">
+            <div className="scenario-tile">
+              <button type="button" className="btn btn-ember btn-sm" disabled={busy} onClick={handleRace}>
+                <Zap size={13} strokeWidth={1.8} /> Race
+              </button>
+              <span className="scenario-desc">Fires 2 claims at the same time; proves only 1 volunteer wins.</span>
+            </div>
+            <div className="scenario-tile">
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={handleNoShow}>
+                <Clock size={13} strokeWidth={1.8} /> No-show
+              </button>
+              <span className="scenario-desc">Expires an uncollected 15m lease so stock returns to depot.</span>
+            </div>
+            <div className="scenario-tile">
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={handleDemandDrop}>
+                <GitBranch size={13} strokeWidth={1.8} /> Demand ↓
+              </button>
+              <span className="scenario-desc">Cuts shelter need mid-trip and splits blankets to urgent site B.</span>
+            </div>
+            <div className="scenario-tile">
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={handlePartial}>
+                <AlertTriangle size={13} strokeWidth={1.8} /> Partial delivery
+              </button>
+              <span className="scenario-desc">Sends 30, confirms 27 received, marks 3 missing as disputed.</span>
+            </div>
+            <div className="scenario-tile">
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={handleRain}>
+                <CloudRain size={13} strokeWidth={1.8} /> Rain trigger
+              </button>
+              <span className="scenario-desc">Simulates heavy Delhi rain and resets zone cooldowns.</span>
+            </div>
+            <div className="scenario-tile">
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={handleReset}>
+                <RotateCcw size={13} strokeWidth={1.8} /> Reset
+              </button>
+              <span className="scenario-desc">Restores clean starting counts (180 units across 3 depots).</span>
+            </div>
           </div>
 
           {state.reroute_suggestions.length > 0 && (

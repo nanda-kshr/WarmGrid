@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import type { AppState, Language, UrgencyTier } from "../types";
+import { RoleGuideBanner } from "../components/RoleGuideBanner";
+import type { AppState, Language, ScreenId, UrgencyTier } from "../types";
 
 interface Props {
   state: AppState;
   busy: boolean;
+  onNavigate: (screen: ScreenId) => void;
   onUpdateDemand: (payload: {
     shelter_id: string;
     new_demand_total: number;
@@ -44,7 +46,7 @@ const COPY = {
   },
 };
 
-export function ShelterScreen({ state, busy, onUpdateDemand, onVerifyDelivery }: Props) {
+export function ShelterScreen({ state, busy, onNavigate, onUpdateDemand, onVerifyDelivery }: Props) {
   const [shelterId, setShelterId] = useState(state.shelters[0]?.shelter_id || "SH-SARAI");
   const [lang, setLang] = useState<Language>("en");
   const shelter = state.shelters.find((s) => s.shelter_id === shelterId) || state.shelters[0];
@@ -93,8 +95,19 @@ export function ShelterScreen({ state, busy, onUpdateDemand, onVerifyDelivery }:
   };
 
   return (
-    <section className="field-phone-wrap" aria-label="Shelter Manager Page">
-      <div className="field-phone">
+    <div className="ledger-page">
+      <RoleGuideBanner
+        stepLabel="STEP 3 OF 4"
+        role="Shelter Manager View"
+        who="Night Shelter Lead / Caretaker (Hindi or English)"
+        why="Keep blanket demand fresh (especially after rain) and confirm exact delivered counts with a 6-digit code so missing items get flagged immediately."
+        nextAction="Update tonight's blanket count below, or enter your 6-digit code & actual quantity received to confirm an incoming drop."
+        nextScreen={{ id: "proof", label: "Next: Step 4 · Judge Proof Lab" }}
+        onNavigate={onNavigate}
+      />
+
+      <section className="field-phone-wrap" aria-label="Shelter Manager Page">
+        <div className="field-phone">
         <div className="field-top">
           <div>
             <h2>{t.title}</h2>
@@ -270,6 +283,7 @@ export function ShelterScreen({ state, busy, onUpdateDemand, onVerifyDelivery }:
           )}
         </div>
       </div>
-    </section>
+      </section>
+    </div>
   );
 }

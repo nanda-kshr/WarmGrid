@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { CloudFog, CloudRain, RefreshCw, Thermometer } from "lucide-react";
-import type { AppState } from "../types";
+import { RoleGuideBanner } from "../components/RoleGuideBanner";
+import type { AppState, ScreenId } from "../types";
 
 interface Props {
   state: AppState;
   busy: boolean;
+  onNavigate: (screen: ScreenId) => void;
   onSimulateWeather: (trigger: "HEAVY_RAIN" | "COLD_WAVE" | "FOG_ALERT") => Promise<void>;
   onSyncLiveWeather: () => Promise<void>;
 }
@@ -27,13 +29,22 @@ function emberFill(weight: number): string {
   return "#EBD8C8";
 }
 
-export function ZonesWeatherScreen({ state, busy, onSimulateWeather, onSyncLiveWeather }: Props) {
+export function ZonesWeatherScreen({ state, busy, onNavigate, onSimulateWeather, onSyncLiveWeather }: Props) {
   const [selectedSiteId, setSelectedSiteId] = useState(state.shelters[0]?.shelter_id || "SH-SARAI");
   const selected = state.shelters.find((s) => s.shelter_id === selectedSiteId) || state.shelters[0];
   const weather = state.weather;
 
   return (
     <div className="ledger-page" aria-label="Zones and Weather">
+      <RoleGuideBanner
+        stepLabel="CONTEXT VIEW"
+        role="Zones & Weather Map"
+        who="Operations & Weather Planner"
+        why="Avoid giving every blanket to famous central spots (hatched cooldown zones) while neglected outer & rail zones freeze, and react immediately to rain."
+        nextAction="Click any Delhi zone box to inspect its cooldown & last drop, or click Sync LIVE Delhi / Heavy rain to test automated triggers."
+        nextScreen={{ id: "coordinator", label: "Back to Step 1 · Coordinator" }}
+        onNavigate={onNavigate}
+      />
       {/* Top Weather Strip */}
       <div className="weather-strip">
         <div className="row-gap mono">
