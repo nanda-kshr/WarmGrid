@@ -7,7 +7,9 @@ from aws_lambda_powertools import Logger
 
 from src.warmgrid.config import DEFAULT_SKU, ValidationError, WarmGridError
 from src.warmgrid.db import from_ddb, get_table, query_audit_events, query_gsi1
+from src.warmgrid.field_triage import parse_field_note
 from src.warmgrid.invariant import compute_invariant_report
+from src.warmgrid.ml_forecaster import forecast_all_sites, forecast_site_surge
 from src.warmgrid.seed_data import SEED_VOLUNTEERS, SEED_WEATHER, seed_database
 from src.warmgrid.solver import build_warmth_kit, run_benchmark, score_shelters, solve_min_cost_flow, suggest_reroute
 from src.warmgrid.transactions import (
@@ -94,12 +96,16 @@ def _build_state_payload(table=None) -> dict:
 
     weather_item = table.get_item(Key={"PK": "WEATHER#CURRENT", "SK": "STATE"}).get("Item") if table else None
     weather = from_ddb(weather_item) if weather_item else SEED_WEATHER
+    ml_bundle = forecast_all_sites(shelters, weather)
+    forecast_by_sid = {f["shelter_id"]: f for f in ml_bundle["forecasts"]}
+    enriched_shelters = [{**s, "ml_forecast": forecast_by_sid.get(s["shelter_id"])} for s in shelters]
 
     return {
         "simulated_data_notice": "Shelter metadata: DUSIB (real, snapshot 16 Dec) · Demand, volunteers, stock: simulated",
         "weather": weather,
+        "ml_model": ml_bundle["model"],
         "hubs": hubs,
-        "shelters": shelters,
+        "shelters": enriched_shelters,
         "open_pickups": open_pickups,
         "volunteers": SEED_VOLUNTEERS,
         "assignments": assignments,
@@ -372,6 +378,18 @@ def lambda_handler(event, context):
         if route_key == "POST /weather/live":
             weather = sync_live_weather(table=table)
             return _response(200, {"weather": weather, "state": _build_state_payload(table=table)})
+
+        if route_key == "GET /ml/forecast":
+            shelters = query_gsi1("ENTITY#SHELTER", table=table)
+            weather_item = table.get_item(Key={"PK": "WEATHER#CURRENT", "SK": "STATE"}).get("Item")
+            weather = from_ddb(weather_item) if weather_item else SEED_WEATHER
+            return _response(200, forecast_all_sites(shelters, weather))
+
+        if route_key == "POST /triage/parse":
+            body = _parse_body(event)
+            shelters = query_gsi1("ENTITY#SHELTER", table=table)
+            proposal = parse_field_note(body.get("message", ""), shelters)
+            return _response(200, proposal)
 
         if route_key == "POST /kits/build":
             body = _parse_body(event)
