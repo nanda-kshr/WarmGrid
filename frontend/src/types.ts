@@ -1,8 +1,11 @@
 export type UrgencyTier = "CRITICAL" | "HIGH" | "MEDIUM";
 
+export type ScreenId = "landing" | "ops" | "coordinator" | "volunteer" | "shelter";
+
 export interface Hub {
   hub_id: string;
   name: string;
+  address?: string;
   zone: string;
   lat: string | number;
   lon: string | number;
@@ -12,6 +15,13 @@ export interface Hub {
   in_transit: number;
   delivered: number;
   disputed: number;
+}
+
+export interface ScoreBreakdown {
+  urgency_points: number;
+  unmet_share_points: number;
+  wait_time_points: number;
+  cold_exposure_points: number;
 }
 
 export interface Shelter {
@@ -25,7 +35,36 @@ export interface Shelter {
   demand_reserved: number;
   demand_delivered: number;
   demand_unmet: number;
+  cold_exposure?: boolean;
+  last_confirmed_minutes_ago?: number;
+  handoff_code?: string;
+  priority_score?: number;
+  is_stale?: boolean;
+  score_breakdown?: ScoreBreakdown;
+  nearest_hubs?: Array<{
+    hub_id: string;
+    hub_name: string;
+    available: number;
+    distance_km: number;
+  }>;
   is_simulated?: boolean;
+}
+
+export interface OpenPickup {
+  pickup_id: string;
+  hub_id: string;
+  hub_name: string;
+  hub_address: string;
+  shelter_id: string;
+  shelter_name: string;
+  urgency: UrgencyTier;
+  qty: number;
+  status: string;
+}
+
+export interface VolunteerProfile {
+  volunteer_id: string;
+  vehicle: string;
 }
 
 export interface Assignment {
@@ -33,7 +72,13 @@ export interface Assignment {
   parent_assignment_id?: string;
   volunteer_id: string;
   hub_id: string;
+  hub_name?: string;
+  hub_address?: string;
   shelter_id: string;
+  shelter_name?: string;
+  handoff_code?: string;
+  reroute_ack?: boolean;
+  reroute_note?: string;
   qty: number;
   delivered_qty: number;
   disputed_qty: number;
@@ -71,6 +116,7 @@ export interface InvariantReport {
 export interface AuditEvent {
   event_id?: string;
   event_type: string;
+  result?: "COMMITTED" | "REJECTED";
   actor: string;
   assignment_id?: string;
   hub_id?: string;
@@ -84,6 +130,8 @@ export interface AppState {
   simulated_data_notice: string;
   hubs: Hub[];
   shelters: Shelter[];
+  open_pickups?: OpenPickup[];
+  volunteers?: VolunteerProfile[];
   assignments: Assignment[];
   reroute_suggestions: RerouteSuggestion[];
   invariant: InvariantReport;
@@ -109,6 +157,16 @@ export interface RaceResponse {
   invariant: InvariantReport;
 }
 
+export interface AllocationStep {
+  hub_id: string;
+  hub_name: string;
+  shelter_id: string;
+  shelter_name: string;
+  urgency: UrgencyTier;
+  qty: number;
+  distance_km: number;
+}
+
 export interface BenchmarkMetrics {
   total_demand: number;
   total_fulfilled: number;
@@ -128,15 +186,7 @@ export interface BenchmarkResponse {
   warmgrid_mcf: {
     algorithm: string;
     metrics: BenchmarkMetrics;
-    allocations: Array<{
-      hub_id: string;
-      hub_name: string;
-      shelter_id: string;
-      shelter_name: string;
-      urgency: UrgencyTier;
-      qty: number;
-      distance_km: number;
-    }>;
+    allocations: AllocationStep[];
   };
   nearest_first: {
     algorithm: string;

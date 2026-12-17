@@ -1,4 +1,4 @@
-import type { AppState, BenchmarkResponse, RaceResponse } from "./types";
+import type { AllocationStep, AppState, BenchmarkResponse, RaceResponse, UrgencyTier } from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
 
@@ -26,9 +26,10 @@ export const warmgridApi = {
     shelter_id: string;
     qty: number;
     volunteer_id: string;
+    pickup_id?: string;
     lease_seconds?: number;
   }) =>
-    request("/claims", {
+    request<{ assignment: AppState["assignments"][number] }>("/claims", {
       method: "POST",
       headers: { "X-Idempotency-Key": `ui-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` },
       body: JSON.stringify(payload),
@@ -38,24 +39,34 @@ export const warmgridApi = {
       method: "POST",
       body: JSON.stringify({
         ...payload,
-        volunteer_a: "Volunteer-Alpha",
-        volunteer_b: "Volunteer-Beta",
+        volunteer_a: "Aarav",
+        volunteer_b: "Priya",
       }),
     }),
-  pickup: (assignmentId: string) =>
+  pickup: (assignmentId: string, actor = "volunteer") =>
     request(`/assignments/${assignmentId}/pickup`, {
       method: "POST",
-      body: JSON.stringify({ actor: "Volunteer" }),
+      body: JSON.stringify({ actor }),
     }),
   expireLease: (assignmentId: string) =>
     request(`/assignments/${assignmentId}/expire`, {
       method: "POST",
-      body: JSON.stringify({ force: true, actor: "EventBridge-NoShow-Trigger" }),
+      body: JSON.stringify({ force: true, actor: "EventBridge-Scheduler-Sim" }),
     }),
   dropShelterDemand: (shelterId: string, newDemandTotal: number) =>
     request(`/shelters/${shelterId}/demand`, {
       method: "POST",
       body: JSON.stringify({ new_demand_total: newDemandTotal, actor: "External-NGO-Drop" }),
+    }),
+  updateDemand: (payload: {
+    shelter_id: string;
+    new_demand_total: number;
+    urgency: UrgencyTier;
+    cold_exposure: boolean;
+  }) =>
+    request("/demands", {
+      method: "POST",
+      body: JSON.stringify({ ...payload, actor: "Shelter-Manager" }),
     }),
   rerouteSplit: (assignmentId: string, keepQty: number, targetShelterId: string) =>
     request(`/assignments/${assignmentId}/reroute`, {
@@ -66,15 +77,44 @@ export const warmgridApi = {
         actor: "WarmGrid-Coordinator",
       }),
     }),
+  acknowledgeReroute: (assignmentId: string, actor: string) =>
+    request(`/assignments/${assignmentId}/acknowledge`, {
+      method: "POST",
+      body: JSON.stringify({ actor }),
+    }),
   deliver: (assignmentId: string, receivedQty: number) =>
     request(`/assignments/${assignmentId}/deliver`, {
       method: "POST",
       body: JSON.stringify({ received_qty: receivedQty, actor: "Shelter-Lead" }),
+    }),
+  verifyDelivery: (assignmentId: string, code: string, receivedQty: number) =>
+    request(`/assignments/${assignmentId}/verify`, {
+      method: "POST",
+      body: JSON.stringify({ code, received_qty: receivedQty, actor: "Shelter-Manager" }),
     }),
   reconcile: (assignmentId: string, resolution: "RETURN_TO_HUB" | "CONFIRM_DELIVERED", recoveredQty: number) =>
     request(`/assignments/${assignmentId}/reconcile`, {
       method: "POST",
       body: JSON.stringify({ resolution, recovered_qty: recoveredQty, actor: "Coordinator" }),
     }),
+  generatePlan: () => request<{ allocations: AllocationStep[] }>("/allocate", { method: "POST", body: "{}" }),
+  approvePlan: (allocations: AllocationStep[]) =>
+    request<{ pickups_created: number }>("/allocate/approve", {
+      method: "POST",
+      body: JSON.stringify({ allocations, actor: "Coordinator" }),
+    }),
+  overrideAllocation: (payload: {
+    hub_id: string;
+    shelter_id: string;
+    qty: number;
+    reason: string;
+    volunteer_id: string;
+  }) =>
+    request("/override", {
+      method: "POST",
+      body: JSON.stringify({ ...payload, actor: "Coordinator" }),
+    }),
+  runOpsScenario: (name: "noshow" | "demand-change" | "partial-delivery") =>
+    request<Record<string, unknown>>(`/ops/scenario/${name}`, { method: "POST", body: "{}" }),
   getBenchmark: () => request<BenchmarkResponse>("/benchmark"),
 };

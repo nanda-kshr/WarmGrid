@@ -3,12 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
-const mockState = {
-  simulated_data_notice: "Simulated telemetry",
+const baseState = {
+  simulated_data_notice: "Shelter metadata: DUSIB (real) · Demand and volunteers: simulated",
   hubs: [
     {
       hub_id: "HUB-SOUTH",
       name: "AIIMS Drop Hub",
+      address: "Aurobindo Marg Gate 2",
       zone: "South Delhi",
       lat: 28.5672,
       lon: 77.21,
@@ -32,9 +33,53 @@ const mockState = {
       demand_reserved: 0,
       demand_delivered: 0,
       demand_unmet: 30,
+      cold_exposure: true,
+      last_confirmed_minutes_ago: 60,
+      handoff_code: "520836",
+      priority_score: 97,
+      is_stale: true,
+      score_breakdown: {
+        urgency_points: 45,
+        unmet_share_points: 25,
+        wait_time_points: 12,
+        cold_exposure_points: 15,
+      },
+      nearest_hubs: [{ hub_id: "HUB-SOUTH", hub_name: "AIIMS Drop Hub", available: 40, distance_km: 7.1 }],
     },
   ],
-  assignments: [],
+  open_pickups: [
+    {
+      pickup_id: "PKP-1",
+      hub_id: "HUB-SOUTH",
+      hub_name: "AIIMS Drop Hub",
+      hub_address: "Aurobindo Marg Gate 2",
+      shelter_id: "SH-OKHLA",
+      shelter_name: "Okhla Phase-II Migrant Tent",
+      urgency: "CRITICAL" as const,
+      qty: 20,
+      status: "OPEN",
+    },
+  ],
+  volunteers: [{ volunteer_id: "Aarav", vehicle: "Bike" }],
+  assignments: [
+    {
+      assignment_id: "ASN-TRN",
+      volunteer_id: "Aarav",
+      hub_id: "HUB-SOUTH",
+      hub_name: "AIIMS Drop Hub",
+      shelter_id: "SH-OKHLA",
+      shelter_name: "Okhla Phase-II Migrant Tent",
+      handoff_code: "520836",
+      reroute_ack: false,
+      reroute_note: "Rerouted 15 blankets to Bawana",
+      qty: 30,
+      delivered_qty: 0,
+      disputed_qty: 0,
+      status: "IN_TRANSIT",
+      lease_expires_at: "2026-12-17T20:00:00Z",
+      created_at: "2026-12-17T17:00:00Z",
+    },
+  ],
   reroute_suggestions: [],
   invariant: {
     ok: true,
@@ -54,10 +99,19 @@ const mockState = {
   audit: [
     {
       event_id: "EVT-1",
-      event_type: "SEED_RESET",
-      actor: "system",
-      qty: 40,
+      event_type: "CLAIM_CREATED",
+      result: "COMMITTED" as const,
+      actor: "Aarav",
+      qty: 20,
       created_at: "2026-12-17T12:00:00Z",
+    },
+    {
+      event_id: "EVT-2",
+      event_type: "CLAIM_REJECTED",
+      result: "REJECTED" as const,
+      actor: "Priya",
+      qty: 20,
+      created_at: "2026-12-17T12:00:01Z",
     },
   ],
 };
@@ -112,64 +166,104 @@ const mockBenchmark = {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  window.location.hash = "";
 });
 
-describe("WarmGrid Control Room", () => {
-  it("renders invariant, map, benchmark, and executes race simulation", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      if (url.endsWith("/state")) {
-        return new Response(JSON.stringify(mockState), { status: 200 });
-      }
-      if (url.endsWith("/benchmark")) {
-        return new Response(JSON.stringify(mockBenchmark), { status: 200 });
-      }
-      if (url.endsWith("/claims/race") && init?.method === "POST") {
-        return new Response(
-          JSON.stringify({
-            hub_id: "HUB-SOUTH",
-            shelter_id: "SH-OKHLA",
-            contested_qty: 25,
-            outcomes: [
-              {
-                volunteer: "Volunteer-Alpha",
-                outcome: "SUCCESS",
-                status_code: 201,
-                data: { assignment: { assignment_id: "ASN-123" } },
-              },
-              {
-                volunteer: "Volunteer-Beta",
-                outcome: "REJECTED_CONFLICT",
-                status_code: 409,
-                error: "Transaction conflict during claim_stock",
-              },
-            ],
-            winner: null,
-            loser: null,
-            invariant: mockState.invariant,
-          }),
-          { status: 200 }
-        );
-      }
-      return new Response(JSON.stringify({ error: "Not found" }), { status: 404 });
-    });
-
-    vi.stubGlobal("fetch", fetchMock);
+describe("WarmGrid 5-Screen Control Room", () => {
+  it("navigates Landing -> Ops Proof Panel, runs Race & Partial Delivery scenarios", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/state")) return new Response(JSON.stringify(baseState), { status: 200 });
+        if (url.endsWith("/benchmark")) return new Response(JSON.stringify(mockBenchmark), { status: 200 });
+        if (url.endsWith("/claims/race")) {
+          return new Response(
+            JSON.stringify({
+              hub_id: "HUB-SOUTH",
+              shelter_id: "SH-OKHLA",
+              contested_qty: 25,
+              outcomes: [],
+              winner: { volunteer: "Aarav", outcome: "SUCCESS", status_code: 201, data: { assignment: { assignment_id: "ASN-W" } } },
+              loser: { volunteer: "Priya", outcome: "REJECTED_CONFLICT", status_code: 409 },
+              invariant: baseState.invariant,
+            }),
+            { status: 200 }
+          );
+        }
+        if (url.endsWith("/ops/scenario/partial-delivery")) {
+          return new Response(
+            JSON.stringify({
+              scenario: "partial-delivery",
+              assignment: { assignment_id: "ASN-P", delivered_qty: 27, disputed_qty: 3 },
+              invariant: baseState.invariant,
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      })
+    );
 
     render(<App />);
-
-    expect(screen.getByRole("status")).toHaveTextContent(/Loading WarmGrid/i);
-    await waitFor(() => expect(screen.getByText(/INVARIANT VERIFIED/i)).toBeInTheDocument());
-
-    expect(screen.getByText("40 + 0 + 0 + 0 + 0 == 40")).toBeInTheDocument();
-    expect(screen.getByText("+50 pts")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /Delhi-NCR Shelter Map/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(/every blanket is accounted for/i)).toBeInTheDocument());
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Race 2 Volunteers Simultaneously/i }));
+    await user.click(screen.getByRole("button", { name: /Try the live demo/i }));
 
-    await waitFor(() => expect(screen.getByText(/201 SUCCESS/)).toBeInTheDocument());
-    expect(screen.getByText(/409 REJECTED_CONFLICT/)).toBeInTheDocument();
+    expect(screen.getByText(/INVARIANT VERIFIED/i)).toBeInTheDocument();
+    expect(screen.getByText("REJECTED")).toBeInTheDocument();
+    expect(screen.getByText("+50 pts")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Race \(2 Claims Simultaneously\)/i }));
+    await waitFor(() => expect(screen.getByText(/Aarav: COMMITTED/i)).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: /Partial Delivery/i }));
+    await waitFor(() => expect(screen.getByText(/3 marked DISPUTED/i)).toBeInTheDocument());
+  });
+
+  it("supports Coordinator, Volunteer, and Shelter screens", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        calls.push(`${init?.method || "GET"} ${url}`);
+        if (url.endsWith("/state")) return new Response(JSON.stringify(baseState), { status: 200 });
+        if (url.endsWith("/benchmark")) return new Response(JSON.stringify(mockBenchmark), { status: 200 });
+        if (url.endsWith("/allocate")) return new Response(JSON.stringify({ allocations: mockBenchmark.warmgrid_mcf.allocations }), { status: 200 });
+        if (url.endsWith("/verify")) return new Response(JSON.stringify({ assignment: { disputed_qty: 3 } }), { status: 200 });
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      })
+    );
+
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Coordinator$/i })).toBeInTheDocument());
+
+    const user = userEvent.setup();
+    // Coordinator screen
+    await user.click(screen.getByRole("button", { name: /^Coordinator$/i }));
+    expect(screen.getByText(/Confirm needed/i)).toBeInTheDocument();
+    expect(screen.getByText(/Why This Priority\?/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Generate plan/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Approve plan/i })).toBeInTheDocument());
+
+    // Volunteer screen (State F reroute + acknowledge)
+    await user.click(screen.getByRole("button", { name: /Volunteer \(Mobile\)/i }));
+    expect(screen.getByText(/Route Updated Mid-Trip/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Acknowledge New Route/i }));
+    expect(calls.some((c) => c.includes("/assignments/ASN-TRN/acknowledge"))).toBe(true);
+
+    // Shelter screen (Need update + 6-digit partial verify)
+    await user.click(screen.getByRole("button", { name: /Shelter \(Mobile\)/i }));
+    await user.click(screen.getByRole("button", { name: /Update Tonight's Need/i }));
+    expect(calls.some((c) => c.includes("POST") && c.endsWith("/demands"))).toBe(true);
+
+    const qtyInput = screen.getByLabelText("Qty received for ASN-TRN");
+    await user.clear(qtyInput);
+    await user.type(qtyInput, "27");
+    await user.click(screen.getByRole("button", { name: /Confirm Receipt/i }));
+    await waitFor(() => expect(screen.getByText(/3 marked as disputed/i)).toBeInTheDocument());
   });
 
   it("displays error alert when API fails", async () => {
@@ -180,84 +274,5 @@ describe("WarmGrid Control Room", () => {
 
     render(<App />);
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Service unavailable"));
-  });
-
-  it("handles RESERVED, IN_TRANSIT reroute, and PARTIAL_DISPUTED reconciliation controls", async () => {
-    const activeState = {
-      ...mockState,
-      assignments: [
-        {
-          assignment_id: "ASN-RES",
-          volunteer_id: "Vol-1",
-          hub_id: "HUB-SOUTH",
-          shelter_id: "SH-OKHLA",
-          qty: 20,
-          delivered_qty: 0,
-          disputed_qty: 0,
-          status: "RESERVED",
-          lease_expires_at: "2026-12-17T18:00:00Z",
-          created_at: "2026-12-17T17:00:00Z",
-        },
-        {
-          assignment_id: "ASN-TRN",
-          volunteer_id: "Vol-2",
-          hub_id: "HUB-SOUTH",
-          shelter_id: "SH-OKHLA",
-          qty: 30,
-          delivered_qty: 0,
-          disputed_qty: 0,
-          status: "IN_TRANSIT",
-          lease_expires_at: "2026-12-17T18:00:00Z",
-          created_at: "2026-12-17T17:01:00Z",
-        },
-        {
-          assignment_id: "ASN-DSP",
-          volunteer_id: "Vol-3",
-          hub_id: "HUB-SOUTH",
-          shelter_id: "SH-OKHLA",
-          qty: 10,
-          delivered_qty: 7,
-          disputed_qty: 3,
-          status: "PARTIAL_DISPUTED",
-          lease_expires_at: "2026-12-17T18:00:00Z",
-          created_at: "2026-12-17T17:02:00Z",
-        },
-      ],
-      reroute_suggestions: [
-        {
-          assignment_id: "ASN-TRN",
-          from_shelter_id: "SH-OKHLA",
-          to_shelter_id: "SH-BAWANA",
-          to_shelter_name: "Bawana Industrial Labour Shelter",
-          to_shelter_urgency: "CRITICAL" as const,
-          keep_qty: 15,
-          reroute_qty: 15,
-        },
-      ],
-    };
-
-    const calls: string[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        calls.push(`${init?.method || "GET"} ${url}`);
-        if (url.endsWith("/state")) return new Response(JSON.stringify(activeState), { status: 200 });
-        if (url.endsWith("/benchmark")) return new Response(JSON.stringify(mockBenchmark), { status: 200 });
-        return new Response(JSON.stringify({ ok: true }), { status: 200 });
-      })
-    );
-
-    render(<App />);
-    await waitFor(() => expect(screen.getByText("ASN-RES")).toBeInTheDocument());
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Simulate No-Show/i }));
-    await user.click(screen.getByRole("button", { name: /Approve Split Reroute/i }));
-    await user.click(screen.getByRole("button", { name: /Reconcile 3 → Return to Hub/i }));
-
-    expect(calls.some((c) => c.includes("/assignments/ASN-RES/expire"))).toBe(true);
-    expect(calls.some((c) => c.includes("/assignments/ASN-TRN/reroute"))).toBe(true);
-    expect(calls.some((c) => c.includes("/assignments/ASN-DSP/reconcile"))).toBe(true);
   });
 });
