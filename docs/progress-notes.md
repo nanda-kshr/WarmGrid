@@ -37,4 +37,12 @@ Track every feature, AWS resource, and verification step here so each milestone 
   - **DynamoDB Table:** `WarmGridTable-prod`
   - **Amazon Location Map:** `WarmGridDelhiMap-prod` (API Key: `WarmGridMapKey-prod`)
   - **CloudWatch Log Groups:** `/aws/lambda/warmgrid-api-prod`, `/aws/lambda/warmgrid-lease-expirer-prod`, `/aws/lambda/warmgrid-web-prod`
-- **Live AWS E2E Smoke Test Passed:** `GET /`, `GET /health`, `GET /state`, `POST /claims/race` (`201` + `409` conflict, invariant `180 == 180` OK), `GET /benchmark` (MCF Critical `100.0%` vs Nearest-First `0.0%`), `POST /seed` reset.
+## Step 8 — 5-Screen Role-Based UI & Custody Verification
+- **Backend Upgrades:** Added 6-digit shelter handoff codes (`/assignments/{id}/verify`), priority score breakdowns (`score_shelters`), `OPEN_PICKUP` seed & approved plans (`/allocate`, `/allocate/approve`), mandatory-reason overrides (`/override`), `CLAIM_REJECTED` audit events, and 1-click `/ops/scenario/{noshow|demand-change|partial-delivery}` endpoints.
+- **5 Screens Built:**
+  - Screen 0 (`LandingScreen`): 5-second judge entry, data provenance badges, Reset Demo, links to all 4 role views.
+  - Screen 4 (`OpsProofScreen`): Conservation invariant bar, 5 scenario buttons, explicit result cards, live audit stream (red rejected rows), ticking lease timers, and benchmark chart.
+  - Screen 2 (`VolunteerScreen`): Mobile-first States A–F (open pickups, lease countdown, collect, in-transit handoff, claim conflict, lease expired, reroute acknowledge).
+  - Screen 1 (`CoordinatorScreen`): Priority-sorted shelter list with stale flags, depot cards, Amazon Location map, Min-Cost-Flow plan generator/approver, manual override with reason, and "Why" breakdown panel.
+  - Screen 3 (`ShelterScreen`): Tonight's need stepper + urgency + cold exposure toggle, 6-digit receipt verification with partial-delivery dispute banner.
+- **Tests & Docs:** 14/14 backend tests, 3/3 frontend tests, `README.md` with Mermaid architecture diagram.
