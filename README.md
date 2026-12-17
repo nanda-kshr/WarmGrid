@@ -8,15 +8,12 @@
 
 ## Problems WarmGrid Solves
 
-### Coordination problems (from the brief)
 1. **Double claims:** two volunteers think they have the same blankets, and one shows up to nothing.
 2. **No-shows:** a volunteer reserves stock and never collects it, so it sits locked while shelters wait.
 3. **Demand changes mid-route:** a shelter gets blankets from someone else, but a volunteer is still carrying the full load there.
 4. **Nearest-first bias:** easy-to-reach shelters get everything, and critical ones further away get nothing.
 5. **Stale information:** last night's need is treated as tonight's.
 6. **Unverified delivery:** "delivered" is ticked, but 3 of 30 blankets never arrived and nobody notices.
-
-### New problems from the research (the ones that set WarmGrid apart)
 7. **Counting blankets, not warmth:** a thin ₹70 blanket is counted the same as a heavy wool one, so people still get cold. WarmGrid counts warmth and adds ground mats and caps/tarpaulins where needed.
 8. **Some places are over-served, others invisible:** many groups hand out at the same famous spots (AIIMS, Bangla Sahib), while railway areas and outer districts, where many deaths were recorded, get almost nothing. WarmGrid cools down saturated zones and boosts missed ones.
 9. **Rain and cold snaps catch NGOs off guard:** wet bedding becomes useless overnight, and relief starts only after bad news. WarmGrid reads weather alerts to pre-alert volunteers and reset wet zones.
