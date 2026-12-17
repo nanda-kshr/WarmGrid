@@ -55,3 +55,7 @@ Track every feature, AWS resource, and verification step here so each milestone 
   - `ml_forecaster.py`: Pure-Python Ridge Regression with 5-fold CV (`cv_mae_units`, `cv_r2`) predicting cold-wave/rain/staleness surge per site (`GET /ml/forecast` & inside `GET /state`).
   - `field_triage.py`: Hinglish/Hindi radio note parser (`POST /triage/parse`) outputting 1-click confirmed Coordinator updates.
   - Updated `CoordinatorScreen`, `ProofLabScreen`, and `README.md` Mermaid architecture diagram.
+
+- **Step 11 — Role-First Guided UX Simplification:**
+  - Added shared `RoleGuideBanner` component displaying plain-English **Who / Why / Next step** context and sequential step navigation (`1 · Coordinator` → `2 · Volunteer` → `3 · Shelter` → `4 · Judge Proof Lab`) across all operational screens.
+  - Added plain-English role cards on `LandingScreen`, tucked secondary Coordinator panels (`Hinglish / Hindi Field Radio`, `Manual override`, `Live System Log`) behind disclosure toggles, and added 1-line scenario explanations in `ProofLabScreen`.
