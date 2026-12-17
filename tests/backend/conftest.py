@@ -3,8 +3,10 @@
 import os
 from pathlib import Path
 import sys
+import threading
 
 import boto3
+import botocore.client
 from moto import mock_aws
 import pytest
 
@@ -26,6 +28,17 @@ def ddb_env(monkeypatch):
     monkeypatch.setenv("DEFAULT_LEASE_SECONDS", "900")
     monkeypatch.delenv("LEASE_EXPIRER_ARN", raising=False)
     monkeypatch.delenv("SCHEDULER_ROLE_ARN", raising=False)
+
+    # Moto's in-memory DynamoDB dict backend is not thread-safe under parallel
+    # TransactWriteItems calls; serialize mock API calls just as DynamoDB does on AWS.
+    moto_lock = threading.Lock()
+    orig_make_api_call = botocore.client.BaseClient._make_api_call
+
+    def thread_safe_make_api_call(self, operation_name, api_params):
+        with moto_lock:
+            return orig_make_api_call(self, operation_name, api_params)
+
+    monkeypatch.setattr(botocore.client.BaseClient, "_make_api_call", thread_safe_make_api_call)
 
     with mock_aws():
         client = boto3.client("dynamodb", region_name="ap-south-1")
