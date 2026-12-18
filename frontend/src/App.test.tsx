@@ -299,11 +299,11 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /Open Judge Proof Lab/i }));
 
-    expect(screen.getByText(/5,000 concurrent claims on 100 units/i)).toBeInTheDocument();
-    expect(screen.getByText(/MAE 1\.42 units/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /^Race$/i }));
-    await waitFor(() => expect(screen.getByText(/A-9B1/i)).toBeInTheDocument());
-    expect(screen.getByText(/409 conflict/i)).toBeInTheDocument();
+    expect(screen.getByText(/5,000 simultaneous claims on 100 blankets/i)).toBeInTheDocument();
+    expect(screen.getByText(/average error: 1\.42 blankets/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Two drivers claim same blankets/i }));
+    await waitFor(() => expect(screen.getByText(/Got the 25 blankets cleanly/i)).toBeInTheDocument());
+    expect(screen.getByText(/Stopped safely/i)).toBeInTheDocument();
   });
 
   it("supports Coordinator + Kit Builder Drawer + Zones & Weather", async () => {
