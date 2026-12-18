@@ -97,12 +97,9 @@ export function ShelterScreen({ state, busy, onNavigate, onUpdateDemand, onVerif
   return (
     <div className="ledger-page">
       <RoleGuideBanner
-        stepLabel="STEP 3 OF 4"
-        role="Shelter Manager View"
-        who="Night Shelter Lead / Caretaker (Hindi or English)"
-        why="Keep blanket demand fresh (especially after rain) and confirm exact delivered counts with a 6-digit code so missing items get flagged immediately."
-        nextAction="Update tonight's blanket count below, or enter your 6-digit code & actual quantity received to confirm an incoming drop."
-        nextScreen={{ id: "proof", label: "Next: Step 4 · Judge Proof Lab" }}
+        title="Shelter Manager View"
+        tip="Who: Night Shelter Manager (English or Hindi). Report tonight's blanket need and verify incoming deliveries using your 6-digit security code."
+        nextScreen={{ id: "proof", label: "Next: Issue Simulator" }}
         onNavigate={onNavigate}
       />
 

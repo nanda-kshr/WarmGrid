@@ -670,3 +670,90 @@ input, select {
   flex-wrap: wrap;
   margin-top: 12px;
 }
+
+/* Compact page header & accessible hover/tap tooltips */
+.compact-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+.compact-page-title {
+  font-size: 1.55rem;
+  line-height: 1.05;
+}
+
+.info-tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.info-tip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--surface-color);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.info-tip-btn:hover,
+.info-tip-btn:focus-visible {
+  color: var(--ember);
+  border-color: var(--ember);
+}
+.info-tip-bubble {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: max-content;
+  max-width: min(320px, 82vw);
+  padding: 8px 10px;
+  border: 1px solid var(--ember);
+  border-radius: 3px;
+  background: #14161A;
+  color: #ECE7DD;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.38;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  pointer-events: none;
+}
+.info-tip-wrap:hover .info-tip-bubble,
+.info-tip-wrap:focus-within .info-tip-bubble,
+.info-tip-wrap.info-tip-pinned .info-tip-bubble {
+  display: block;
+}
+
+/* Hover tooltip bubble attached directly to buttons or cards */
+.tip-host {
+  position: relative;
+  display: inline-flex;
+}
+.tip-host .info-tip-bubble {
+  top: calc(100% + 6px);
+  left: 0;
+}
+.tip-host:hover > .info-tip-bubble,
+.tip-host:focus-within > .info-tip-bubble {
+  display: block;
+}
+
+.sim-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

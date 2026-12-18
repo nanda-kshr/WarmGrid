@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, MessageSquare, Sliders, Terminal } from "lucide-react";
+import { InfoTip } from "../components/InfoTip";
 import { KitDrawer } from "../components/KitDrawer";
 import { RoleGuideBanner } from "../components/RoleGuideBanner";
 import type { AllocationStep, AppState, FieldTriageProposal, KitComparison, ScreenId, UrgencyTier } from "../types";
@@ -91,25 +92,16 @@ export function CoordinatorScreen({
   return (
     <div className="ledger-page" aria-label="Coordinator Console">
       <RoleGuideBanner
-        stepLabel="STEP 1 OF 4"
-        role="Coordinator Console"
-        who="NGO Control Room Dispatcher"
-        why="Decide where limited blankets go tonight based on shelter urgency, wait time, and cold weather—not just closest distance."
-        nextAction="1) Pick a shelter on the left to inspect why it ranks high · 2) Click Generate plan · 3) Click Approve plan, then switch to Step 2 (Volunteer)."
+        title="Coordinator Console"
+        tip="Who: NGO Control Room Dispatcher. Why: Rank urgent shelters fairly by weather & wait time, click Generate plan, then Approve plan so Volunteers can claim pickups."
         nextScreen={{ id: "volunteer", label: "Next: Step 2 · Volunteer" }}
         onNavigate={onNavigate}
+        rightSlot={
+          <button type="button" className="btn btn-sm" onClick={() => onNavigate("zones")}>
+            Weather &amp; Map ({state.weather?.min_temp_c ?? "6.4"} °C)
+          </button>
+        }
       />
-
-      {/* Header strip */}
-      <div className="coord-header-strip mono">
-        <div>
-          <b>Delhi Night Shift</b> · {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · Weather:{" "}
-          <b>{state.weather?.alert || "Cold Day Alert"}</b> ({state.weather?.min_temp_c ?? "6.4"} °C · {state.weather?.mode || "REPLAY"})
-        </div>
-        <button type="button" className="link-action" onClick={() => onNavigate("zones")}>
-          Inspect Weather &amp; Map →
-        </button>
-      </div>
 
       {/* Plain-English Depot strip */}
       <div className="depot-line-strip mono" aria-label="Depot Strip">
@@ -159,9 +151,9 @@ export function CoordinatorScreen({
         {/* Left: Step 1 Ranked Shelters */}
         <section className="ledger-panel" aria-label="Sites Ranked Table">
           <div className="panel-title-row">
-            <div>
+            <div className="row-gap">
               <h2>1. Shelters Ranked</h2>
-              <div className="muted">Click any row to inspect why it is prioritized</div>
+              <InfoTip text="Click any shelter row to inspect why it ranks at this priority." />
             </div>
             <span className="mono muted">{state.shelters.length} sites</span>
           </div>
@@ -216,9 +208,9 @@ export function CoordinatorScreen({
         {/* Center: Step 2 Tonight's Dispatch Plan */}
         <section className="ledger-panel" aria-label="Tonight's Plan">
           <div className="panel-title-row">
-            <div>
+            <div className="row-gap">
               <h2>2. Tonight&apos;s Dispatch Plan</h2>
-              <div className="muted">Builds fair routes for critical shelters, then sends them to Volunteers</div>
+              <InfoTip text="Builds fair routes across urgent shelters, then opens pickups for Volunteers to claim." />
             </div>
             <div className="row-gap">
               {!proposedPlan ? (
@@ -333,8 +325,10 @@ export function CoordinatorScreen({
               aria-label="Field Note Triage"
             >
               <div className="panel-title-row" style={{ marginBottom: "6px" }}>
-                <h3>Hinglish / Hindi Field Triage</h3>
-                <span className="mono muted">Turns messy radio texts into shelter updates</span>
+                <div className="row-gap">
+                  <h3>Hinglish / Hindi Field Triage</h3>
+                  <InfoTip text="Parses Hinglish/Hindi radio messages into structured shelter demand updates." />
+                </div>
               </div>
               <div className="row-gap">
                 <input
@@ -389,9 +383,9 @@ export function CoordinatorScreen({
         {/* Right: Step 3 Why Panel */}
         <section className="ledger-panel" aria-label="Why Panel">
           <div className="panel-title-row">
-            <div>
+            <div className="row-gap">
               <h2>3. Why {selectedSite?.name}</h2>
-              <div className="muted">Score breakdown &amp; surge forecast</div>
+              <InfoTip text="Shows how urgency, unmet share, wait time, cold exposure, and ML surge prediction score this shelter." />
             </div>
             <button type="button" className="btn btn-sm" aria-expanded={overrideOpen} onClick={() => setOverrideOpen((v) => !v)}>
               <Sliders size={12} /> Manual override

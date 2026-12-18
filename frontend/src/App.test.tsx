@@ -297,10 +297,11 @@ describe("WarmGrid Night Dispatch Ledger (All 7 Screens)", () => {
     expect(screen.getByText(/80 units in depots · 1 zones cooling down/i)).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Open Judge Proof Lab/i }));
+    await user.click(screen.getByRole("button", { name: /Open Issue Simulator/i }));
 
+    expect(screen.getByRole("heading", { name: /Issue Simulator/i })).toBeInTheDocument();
     expect(screen.getByText(/5,000 simultaneous claims on 100 blankets/i)).toBeInTheDocument();
-    expect(screen.getByText(/average error: 1\.42 blankets/i)).toBeInTheDocument();
+    expect(screen.getByText(/Click any button to test how WarmGrid handles failures\./i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Two drivers claim same blankets/i }));
     await waitFor(() => expect(screen.getByText(/Got the 25 blankets cleanly/i)).toBeInTheDocument());
     expect(screen.getByText(/Stopped safely/i)).toBeInTheDocument();

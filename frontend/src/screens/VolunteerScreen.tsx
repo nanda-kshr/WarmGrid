@@ -126,11 +126,8 @@ export function VolunteerScreen({
   return (
     <div className="ledger-page">
       <RoleGuideBanner
-        stepLabel="STEP 2 OF 4"
-        role="Volunteer Mobile View"
-        who="Field Driver / Volunteer (Hindi or English)"
-        why="Lock an open pickup exclusively for 15 minutes so nobody else wastes a trip for the same blankets."
-        nextAction="1) Click Claim on a pickup · 2) Collect from depot before timer ends · 3) Deliver & enter the Shelter's 6-digit code."
+        title="Volunteer Mobile View"
+        tip="Who: Field Driver (English or Hindi). Lock an open pickup for 15 minutes, collect kits from the depot, and enter the shelter's 6-digit code on delivery."
         nextScreen={{ id: "shelter", label: "Next: Step 3 · Shelter" }}
         onNavigate={onNavigate}
       />

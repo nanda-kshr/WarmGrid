@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronUp, Clock, CloudRain, GitBranch, RotateCcw, Zap } from "lucide-react";
+import { InfoTip } from "../components/InfoTip";
 import { RoleGuideBanner } from "../components/RoleGuideBanner";
 import type { AppState, BenchmarkResponse, RaceResponse, ScreenId } from "../types";
 
@@ -168,83 +169,102 @@ export function ProofLabScreen({
   const t = state.invariant.totals;
   const activeTimers = state.assignments.filter((a) => a.status === "RESERVED");
 
-  return (
-    <div className="ledger-page" aria-label="Proof Lab">
-      <RoleGuideBanner
-        stepLabel="STEP 4 OF 4 · JUDGES"
-        role="Judge Proof Lab"
-        who="Judges and reviewers"
-        why="Test real emergencies in one click and prove WarmGrid never loses or double-books a single blanket."
-        nextAction="Click any test on the left (start with 'Two drivers claim same blankets') and check 'What Happened' on the right."
-        nextScreen={{ id: "coordinator", label: "Back to Coordinator" }}
-        onNavigate={onNavigate}
-      />
+  const scenarioButtons: Array<{
+    label: string;
+    tip: string;
+    primary?: boolean;
+    icon: React.ReactNode;
+    onClick: () => void;
+  }> = [
+    {
+      label: "Two drivers claim same blankets",
+      tip: "Proves only 1 driver gets the stock when both click Claim together.",
+      primary: true,
+      icon: <Zap size={13} strokeWidth={1.8} />,
+      onClick: handleRace,
+    },
+    {
+      label: "Driver never shows up",
+      tip: "Ends an uncollected pickup timer so blankets return to the depot.",
+      icon: <Clock size={13} strokeWidth={1.8} />,
+      onClick: handleNoShow,
+    },
+    {
+      label: "Shelter needs fewer mid-trip",
+      tip: "Splits a delivery in transit and sends extra blankets elsewhere.",
+      icon: <GitBranch size={13} strokeWidth={1.8} />,
+      onClick: handleDemandDrop,
+    },
+    {
+      label: "Only 27 of 30 blankets arrive",
+      tip: "Confirms 27 delivered and flags the 3 missing blankets.",
+      icon: <AlertTriangle size={13} strokeWidth={1.8} />,
+      onClick: handlePartial,
+    },
+    {
+      label: "Heavy rain hits Delhi",
+      tip: "Marks rain-hit shelters urgent again instead of waiting.",
+      icon: <CloudRain size={13} strokeWidth={1.8} />,
+      onClick: handleRain,
+    },
+    {
+      label: "Reset demo",
+      tip: "Restores the clean starting numbers (180 blankets total).",
+      icon: <RotateCcw size={13} strokeWidth={1.8} />,
+      onClick: handleReset,
+    },
+  ];
 
-      {/* Simple Top Total Check Bar */}
-      <div
-        className={`invariant-pinned ${state.invariant.ok ? "" : "invariant-pinned-fail"}`}
-        aria-label="Stock Balance Check"
-      >
-        <div>
-          <strong>
-            All Blankets Accounted For:{" "}
-            <span className="mono">
-              {t.available} free · {t.reserved} waiting pickup · {t.in_transit} on delivery · {t.delivered} delivered ·{" "}
-              {t.disputed} missing = {t.total_received} total
+  return (
+    <div className="ledger-page" aria-label="Issue Simulator">
+      <RoleGuideBanner
+        title="Issue Simulator"
+        tip="For judges to test different failure scenarios: each button sends real API calls (/claims/race, /ops/noshow, /ops/demand-change, /ops/partial-delivery, /ops/rain-trigger) to AWS Lambda & DynamoDB so you can verify stock stays balanced."
+        nextScreen={{ id: "coordinator", label: "Coordinator" }}
+        onNavigate={onNavigate}
+        rightSlot={
+          <span className="row-gap" style={{ gap: "5px" }}>
+            <span className={`chip ${state.invariant.ok ? "chip-green" : "chip-red"}`}>
+              {state.invariant.ok ? `All Matched (${t.total_received})` : "Stock Mismatch"}
             </span>
-          </strong>
-        </div>
-        <span className={`chip ${state.invariant.ok ? "chip-green" : "chip-red"}`}>
-          {state.invariant.ok ? "ALL MATCHED" : "MISMATCH"}
-        </span>
-      </div>
+            <InfoTip
+              label="Stock balance details"
+              text={`${t.available} free · ${t.reserved} waiting pickup · ${t.in_transit} on delivery · ${t.delivered} delivered · ${t.disputed} missing = ${t.total_received} total`}
+            />
+          </span>
+        }
+      />
 
       {/* Top Row: Tests + Result */}
       <div className="proof-grid">
         <section className="ledger-panel">
           <div className="panel-title-row">
-            <div>
+            <div className="row-gap">
               <h2>Run a Real-World Test</h2>
-              <div className="muted">Click any button to test how WarmGrid handles failures</div>
+              <InfoTip
+                label="About tests"
+                text="Click any button to test how WarmGrid handles failures."
+              />
             </div>
           </div>
-          <div className="scenario-grid">
-            <div className="scenario-tile">
-              <button type="button" className="btn btn-ember btn-sm" disabled={busy} onClick={handleRace}>
-                <Zap size={13} strokeWidth={1.8} /> Two drivers claim same blankets
-              </button>
-              <span className="scenario-desc">Proves only 1 driver gets the stock when both click Claim together.</span>
-            </div>
-            <div className="scenario-tile">
-              <button type="button" className="btn btn-sm" disabled={busy} onClick={handleNoShow}>
-                <Clock size={13} strokeWidth={1.8} /> Driver never shows up
-              </button>
-              <span className="scenario-desc">Ends an uncollected pickup timer so blankets return to the depot.</span>
-            </div>
-            <div className="scenario-tile">
-              <button type="button" className="btn btn-sm" disabled={busy} onClick={handleDemandDrop}>
-                <GitBranch size={13} strokeWidth={1.8} /> Shelter needs fewer mid-trip
-              </button>
-              <span className="scenario-desc">Splits a delivery in transit and sends extra blankets elsewhere.</span>
-            </div>
-            <div className="scenario-tile">
-              <button type="button" className="btn btn-sm" disabled={busy} onClick={handlePartial}>
-                <AlertTriangle size={13} strokeWidth={1.8} /> Only 27 of 30 blankets arrive
-              </button>
-              <span className="scenario-desc">Confirms 27 delivered and flags the 3 missing blankets.</span>
-            </div>
-            <div className="scenario-tile">
-              <button type="button" className="btn btn-sm" disabled={busy} onClick={handleRain}>
-                <CloudRain size={13} strokeWidth={1.8} /> Heavy rain hits Delhi
-              </button>
-              <span className="scenario-desc">Marks rain-hit shelters urgent again instead of waiting.</span>
-            </div>
-            <div className="scenario-tile">
-              <button type="button" className="btn btn-sm" disabled={busy} onClick={handleReset}>
-                <RotateCcw size={13} strokeWidth={1.8} /> Reset demo
-              </button>
-              <span className="scenario-desc">Restores the clean starting numbers (180 blankets total).</span>
-            </div>
+
+          <div className="sim-btn-row">
+            {scenarioButtons.map((b) => (
+              <span key={b.label} className="tip-host">
+                <button
+                  type="button"
+                  className={`btn btn-sm ${b.primary ? "btn-ember" : ""}`}
+                  title={b.tip}
+                  disabled={busy}
+                  onClick={b.onClick}
+                >
+                  {b.icon} {b.label}
+                </button>
+                <span className="info-tip-bubble" role="tooltip">
+                  {b.tip}
+                </span>
+              </span>
+            ))}
           </div>
 
           {state.reroute_suggestions.length > 0 && (
@@ -252,7 +272,7 @@ export function ProofLabScreen({
               {state.reroute_suggestions.map((s) => (
                 <div key={s.assignment_id} className="row-gap" style={{ justifyContent: "space-between", fontSize: "0.84rem" }}>
                   <span>
-                    Suggested split: keep <b>{s.keep_qty}</b>, send <b>{s.reroute_qty}</b> to <b>{s.to_shelter_name}</b>
+                    Split ready: keep <b>{s.keep_qty}</b>, send <b>{s.reroute_qty}</b> to <b>{s.to_shelter_name}</b>
                   </span>
                   <button
                     type="button"
@@ -270,13 +290,16 @@ export function ProofLabScreen({
 
         <section className="ledger-panel" aria-label="Test Result">
           <div className="panel-title-row">
-            <div>
+            <div className="row-gap">
               <h2>What Happened</h2>
-              <div className="muted">Live outcome from the server</div>
+              <InfoTip
+                label="Result details"
+                text="Live response returned from AWS Lambda and DynamoDB after each simulated test."
+              />
             </div>
           </div>
           {results.length === 0 ? (
-            <p className="muted">Click any test button on the left to see the result here.</p>
+            <p className="muted">Waiting for a test.</p>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               {results.map((r, i) => (
@@ -303,18 +326,21 @@ export function ProofLabScreen({
         </section>
       </div>
 
-      {/* Middle Row: Pickup Timers + Comparison */}
+      {/* Middle Row: Pickup Timers + Priority vs Closest-First */}
       <div className="proof-grid">
         <section className="ledger-panel" aria-label="Active Pickup Timers">
           <div className="panel-title-row">
-            <div>
+            <div className="row-gap">
               <h2>Active Pickup Timers</h2>
-              <div className="muted">If a driver does not collect within 15 minutes, stock unlocks</div>
+              <InfoTip
+                label="Pickup timers info"
+                text="If a driver does not collect within 15 minutes, stock unlocks back to the depot automatically."
+              />
             </div>
             <span className="mono muted">{activeTimers.length} active</span>
           </div>
           {activeTimers.length === 0 ? (
-            <p className="muted">No pickups waiting right now.</p>
+            <p className="muted">None active.</p>
           ) : (
             activeTimers.map((a) => (
               <div
@@ -333,9 +359,12 @@ export function ProofLabScreen({
 
         <section className="ledger-panel" aria-label="Planner Comparison">
           <div className="panel-title-row">
-            <div>
-              <h2>Does WarmGrid Reach More Urgent Shelters?</h2>
-              <div className="muted">Comparing our planner against a simple closest-first rule</div>
+            <div className="row-gap">
+              <h2>Priority vs Closest-First</h2>
+              <InfoTip
+                label="Comparison info"
+                text="Compares how many critical shelters get helped by WarmGrid's urgency + cold-weather planner versus simply giving blankets to the closest shelters first."
+              />
             </div>
             <button type="button" className="btn btn-sm" disabled={busy} onClick={onRefreshBenchmark}>
               Re-check
@@ -345,7 +374,7 @@ export function ProofLabScreen({
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               <div className="why-meter">
                 <div className="why-meter-head">
-                  <span>WarmGrid Priority Planner (critical shelters helped)</span>
+                  <span>WarmGrid Priority Planner</span>
                   <b className="mono">{benchmark.warmgrid_mcf.metrics.critical_fulfillment_pct}%</b>
                 </div>
                 <div className="meter-track">
@@ -354,28 +383,29 @@ export function ProofLabScreen({
               </div>
               <div className="why-meter">
                 <div className="why-meter-head">
-                  <span>Simple Closest-First Rule (critical shelters helped)</span>
+                  <span>Closest-First Rule</span>
                   <b className="mono">{benchmark.nearest_first.metrics.critical_fulfillment_pct}%</b>
                 </div>
                 <div className="meter-track">
                   <div className="meter-fill meter-fill-amber" style={{ width: `${benchmark.nearest_first.metrics.critical_fulfillment_pct}%` }} />
                 </div>
               </div>
-              <div style={{ fontSize: "0.84rem" }}>
-                WarmGrid helps <b>+{benchmark.critical_gain_pct_points}% more critical shelters</b> with the exact same supply.
+              <div className="row-gap" style={{ justifyContent: "space-between", fontSize: "0.82rem" }}>
+                <span>
+                  <b>+{benchmark.critical_gain_pct_points}% more critical shelters served</b>
+                </span>
+                <InfoTip
+                  label="Verification metrics"
+                  text={`Load test passed: 5,000 simultaneous claims on 100 blankets gave 0 oversold.${
+                    state.ml_model
+                      ? ` Weather predictor error across ${state.ml_model.training_samples} nights: ${state.ml_model.cv_mae_units} blankets.`
+                      : ""
+                  }`}
+                />
               </div>
-              <div className="text-green" style={{ fontSize: "0.82rem" }}>
-                Stress test passed: 5,000 simultaneous claims on 100 blankets resulted in 0 extra blankets given away.
-              </div>
-              {state.ml_model && (
-                <div className="muted" style={{ fontSize: "0.8rem" }}>
-                  Weather demand predictor tested across {state.ml_model.training_samples} Delhi winter nights (average error:{" "}
-                  {state.ml_model.cv_mae_units} blankets).
-                </div>
-              )}
             </div>
           ) : (
-            <p className="muted">Loading comparison...</p>
+            <p className="muted">Loading...</p>
           )}
         </section>
       </div>
@@ -388,7 +418,7 @@ export function ProofLabScreen({
           aria-expanded={historyOpen}
           onClick={() => setHistoryOpen((v) => !v)}
         >
-          <span>Recent Activity History ({state.audit.length} actions)</span>
+          <span>Recent Activity ({state.audit.length})</span>
           {historyOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
         </button>
       </div>
@@ -396,8 +426,10 @@ export function ProofLabScreen({
       {historyOpen && (
         <section className="ledger-panel" aria-label="Activity History">
           <div className="panel-title-row">
-            <h2>Recent Activity History</h2>
-            <span className="muted">Every accepted and blocked action in order</span>
+            <div className="row-gap">
+              <h2>Recent Activity</h2>
+              <InfoTip text="Every saved and blocked stock movement in order." />
+            </div>
           </div>
           <table className="ledger-table">
             <thead>

@@ -1,46 +1,35 @@
 import { ArrowRight, Compass } from "lucide-react";
 import type { ScreenId } from "../types";
+import { InfoTip } from "./InfoTip";
 
 interface RoleGuideBannerProps {
-  role: string;
-  stepLabel: string;
-  who: string;
-  why: string;
-  nextAction: string;
+  title: string;
+  tip: string;
+  rightSlot?: React.ReactNode;
   nextScreen?: { id: ScreenId; label: string };
   onNavigate: (screen: ScreenId) => void;
 }
 
-/** Displays plain-English context on every view: who uses it, why it exists, and what to click next. */
+/** Single-line page title row with an info tooltip and optional next-step action. */
 export function RoleGuideBanner({
-  role,
-  stepLabel,
-  who,
-  why,
-  nextAction,
+  title,
+  tip,
+  rightSlot,
   nextScreen,
   onNavigate,
 }: RoleGuideBannerProps) {
   return (
-    <section className="role-guide-banner" aria-label={`${role} guide`}>
-      <div className="role-guide-main">
-        <div className="row-gap">
-          <span className="chip chip-ember-solid">{stepLabel}</span>
-          <strong className="condensed role-guide-title">{role}</strong>
-          <span className="mono muted">Who: {who}</span>
-        </div>
-        <p className="role-guide-why">
-          <b>Why use this:</b> {why}
-        </p>
-        <p className="role-guide-next mono">
-          <b>Next step:</b> {nextAction}
-        </p>
+    <header className="compact-page-head" aria-label={title}>
+      <div className="row-gap">
+        <h1 className="compact-page-title">{title}</h1>
+        <InfoTip text={tip} label={`${title} info`} />
       </div>
 
-      <div className="role-guide-actions">
+      <div className="row-gap">
+        {rightSlot}
         <button type="button" className="btn btn-sm" onClick={() => onNavigate("landing")}>
           <Compass size={12} strokeWidth={1.8} />
-          <span>All roles</span>
+          <span>Start</span>
         </button>
         {nextScreen && (
           <button type="button" className="btn btn-ember btn-sm" onClick={() => onNavigate(nextScreen.id)}>
@@ -49,6 +38,6 @@ export function RoleGuideBanner({
           </button>
         )}
       </div>
-    </section>
+    </header>
   );
 }

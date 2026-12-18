@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, CloudRain, Compass, LayoutGrid, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import warmgridMark from "./assets/warmgrid-mark.svg";
+import { InfoTip } from "./components/InfoTip";
 import { warmgridApi } from "./api";
 import { CoordinatorScreen } from "./screens/CoordinatorScreen";
 import { LandingScreen } from "./screens/LandingScreen";
@@ -16,7 +17,7 @@ const SCREENS: Array<{ id: ScreenId; label: string; dark: boolean; icon: typeof 
   { id: "volunteer", label: "2 · Volunteer", dark: true, icon: Truck },
   { id: "shelter", label: "3 · Shelter", dark: false, icon: Building2 },
   { id: "zones", label: "Weather & Map", dark: false, icon: CloudRain },
-  { id: "proof", label: "Judge Proof Lab", dark: true, icon: ShieldCheck },
+  { id: "proof", label: "Issue Simulator", dark: true, icon: ShieldCheck },
 ];
 
 function readHashScreen(): ScreenId {
@@ -123,8 +124,14 @@ export function App() {
 
         <div className="nav-right">
           {state && (
-            <span className={`chip ${state.invariant.ok ? "chip-green" : "chip-red"}`}>
-              STOCK CHECK {state.invariant.ok ? "OK" : "FAIL"}
+            <span className="row-gap" style={{ gap: "5px" }}>
+              <span className={`chip ${state.invariant.ok ? "chip-green" : "chip-red"}`}>
+                STOCK {state.invariant.ok ? "OK" : "FAIL"} ({state.invariant.totals.total_received})
+              </span>
+              <InfoTip
+                label="Stock balance breakdown"
+                text={`${state.invariant.totals.available} free · ${state.invariant.totals.reserved} waiting pickup · ${state.invariant.totals.in_transit} on delivery · ${state.invariant.totals.delivered} delivered · ${state.invariant.totals.disputed} missing = ${state.invariant.totals.total_received} total`}
+              />
             </span>
           )}
           <button type="button" className="btn btn-sm" onClick={handleReset} disabled={busy}>

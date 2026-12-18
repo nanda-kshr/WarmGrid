@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CloudFog, CloudRain, RefreshCw, Thermometer } from "lucide-react";
+import { InfoTip } from "../components/InfoTip";
 import { RoleGuideBanner } from "../components/RoleGuideBanner";
 import type { AppState, ScreenId } from "../types";
 
@@ -37,12 +38,9 @@ export function ZonesWeatherScreen({ state, busy, onNavigate, onSimulateWeather,
   return (
     <div className="ledger-page" aria-label="Zones and Weather">
       <RoleGuideBanner
-        stepLabel="CONTEXT VIEW"
-        role="Zones & Weather Map"
-        who="Operations & Weather Planner"
-        why="Avoid giving every blanket to famous central spots (hatched cooldown zones) while neglected outer & rail zones freeze, and react immediately to rain."
-        nextAction="Click any Delhi zone box to inspect its cooldown & last drop, or click Sync LIVE Delhi / Heavy rain to test automated triggers."
-        nextScreen={{ id: "coordinator", label: "Back to Step 1 · Coordinator" }}
+        title="Weather & Zone Map"
+        tip="Prevent over-serving famous spots (hatched cooldown zones) while neglected outer & rail zones freeze, and react immediately to rain or cold waves."
+        nextScreen={{ id: "coordinator", label: "Coordinator" }}
         onNavigate={onNavigate}
       />
       {/* Top Weather Strip */}
@@ -98,8 +96,10 @@ export function ZonesWeatherScreen({ state, busy, onNavigate, onSimulateWeather,
         {/* Left 65%: Desaturated Delhi Zone Grid Map */}
         <section className="ledger-panel">
           <div className="panel-title-row">
-            <h2>Delhi Zone Under-Service &amp; Cooldown Map</h2>
-            <span className="mono muted">Single-hue ramp · Hatch = Cooldown</span>
+            <div className="row-gap">
+              <h2>Delhi Zone Under-Service &amp; Cooldown Map</h2>
+              <InfoTip text="Darker orange shows higher under-service; diagonal hatching indicates active drop cooldown." />
+            </div>
           </div>
 
           <svg viewBox="0 0 640 420" className="zones-svg" role="img" aria-label="Delhi Zone Map">
