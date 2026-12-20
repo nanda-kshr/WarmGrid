@@ -13,6 +13,7 @@ from src.domain.auth import (
 )
 from src.domain.dedup import find_duplicate_candidates
 from src.domain.geo import coarsen_coords
+from src.domain.image_service import check_category_match, detect_image_labels
 from src.domain.matching import rank_volunteers
 from src.domain.scoring import compute_priority_score
 from src.domain.seed_data import build_seed_dataset
@@ -161,8 +162,14 @@ def create_report(payload: dict[str, Any], idempotency_key: str | None = None) -
     phone = (payload.get("phone") or "").strip()
     photo_key = payload.get("photoKey")
     has_photo = bool(payload.get("hasPhoto") or photo_key)
+    image_hash = (payload.get("imageHash") or "").strip().lower() or None
     exposure_hours = float(payload.get("exposureHours", 1.5))
     language_hint = payload.get("language", "auto")
+
+    label_info = {"labels": [], "source": "no-photo"}
+    if photo_key:
+        label_info = detect_image_labels(os.environ.get("PHOTO_BUCKET"), photo_key)
+    cat_check = check_category_match(category, label_info["labels"])
 
     trans = translate_description(description, language_hint=language_hint)
     weather = _get_weather_state(store)
@@ -190,6 +197,10 @@ def create_report(payload: dict[str, Any], idempotency_key: str | None = None) -
         "phone": phone,
         "hasPhoto": has_photo,
         "photoKey": photo_key,
+        "imageHash": image_hash,
+        "imageLabels": label_info["labels"],
+        "imageAnalysisSource": label_info["source"],
+        "categoryCheck": cat_check,
         "exposureHours": exposure_hours,
         "lifeCondition": payload.get("lifeCondition"),
         "vulnGroup": payload.get("vulnGroup"),
@@ -227,6 +238,9 @@ def create_report(payload: dict[str, Any], idempotency_key: str | None = None) -
                     "distanceM": match["distanceM"],
                     "hoursApart": match["hoursApart"],
                     "similarity": match["similarity"],
+                    "imageSimilarity": match.get("imageSimilarity"),
+                    "labelSimilarity": match.get("labelSimilarity"),
+                    "matchType": match.get("matchType", "text"),
                     "summary": report["translatedText"][:120],
                 }
             )

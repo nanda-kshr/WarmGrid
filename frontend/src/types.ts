@@ -27,6 +27,9 @@ export interface DuplicateMatch {
   distanceM: number;
   hoursApart: number;
   similarity: number;
+  imageSimilarity?: number | null;
+  labelSimilarity?: number | null;
+  matchType?: 'text' | 'visual-dhash' | 'rekognition-labels';
   summary: string;
 }
 
@@ -61,6 +64,10 @@ export interface RescueRecord {
   hasPhoto: boolean;
   photoKey?: string | null;
   photoUrl?: string | null;
+  imageHash?: string | null;
+  imageLabels?: string[];
+  imageAnalysisSource?: string;
+  categoryCheck?: { matched: boolean | null; note: string };
   exposureHours: number;
   nReporters: number;
   mergedReportIds: string[];

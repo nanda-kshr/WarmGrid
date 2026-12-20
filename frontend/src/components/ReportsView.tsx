@@ -263,8 +263,20 @@ export function ReportsView({
                         className="flex items-center justify-between gap-2 bg-[#FFFDF8] rounded-xl p-3 border border-[#E7DFCF] text-[13px]"
                       >
                         <div className="min-w-0">
-                          <div className="font-semibold text-[#2B2620] tabular-nums">
-                            {dup.trackingCode || dup.id} • {dup.distanceM}m
+                          <div className="font-semibold text-[#2B2620] tabular-nums flex flex-wrap items-center gap-1.5">
+                            <span>
+                              {dup.trackingCode || dup.id} • {dup.distanceM}m
+                            </span>
+                            {typeof dup.imageSimilarity === 'number' && dup.imageSimilarity >= 0.78 && (
+                              <span className="px-2 py-0.5 rounded-xl bg-[#D7EFEA] text-[#0F766E] text-[13px] font-semibold">
+                                Visual {Math.round(dup.imageSimilarity * 100)}%
+                              </span>
+                            )}
+                            {dup.matchType === 'rekognition-labels' && (
+                              <span className="px-2 py-0.5 rounded-xl bg-[#D7EFEA] text-[#0F766E] text-[13px] font-semibold">
+                                Label match
+                              </span>
+                            )}
                           </div>
                           <div className="text-[#7A7164] truncate">{dup.summary}</div>
                         </div>
@@ -315,6 +327,28 @@ export function ReportsView({
                       alt="Incident evidence"
                       className="max-h-40 rounded-xl border border-[#E7DFCF] object-cover"
                     />
+                  )}
+                  {selected.imageLabels && selected.imageLabels.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="text-[#7A7164]">
+                        Rekognition Labels ({selected.imageAnalysisSource})
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selected.imageLabels.map((lbl) => (
+                          <span
+                            key={lbl}
+                            className="px-2 py-0.5 rounded-xl bg-[#D7EFEA] text-[#0F766E] text-[13px] font-semibold"
+                          >
+                            {lbl}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {selected.categoryCheck?.matched === false && (
+                    <div className="rounded-xl bg-[#FCE9D4] border border-[#F0C896] p-2.5 text-[#7C3A06] font-semibold">
+                      {selected.categoryCheck.note}
+                    </div>
                   )}
                   <LiveMap
                     items={[selected]}

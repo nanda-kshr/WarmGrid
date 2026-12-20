@@ -106,6 +106,7 @@ Resources:
               - Effect: Allow
                 Action:
                   - translate:TranslateText
+                  - rekognition:DetectLabels
                 Resource: "*"
 
   ApiFunction:

@@ -2,6 +2,7 @@ import re
 from datetime import datetime
 from typing import Any
 from src.domain.geo import haversine_meters
+from src.domain.image_service import dhash_similarity, label_similarity
 
 STOPWORDS = {
     "a", "an", "the", "is", "are", "was", "in", "on", "at", "near", "by", "of",
@@ -46,14 +47,17 @@ def find_duplicate_candidates(
     max_distance_m: float = 300.0,
     max_hours: float = 3.0,
     min_similarity: float = 0.15,
+    min_image_similarity: float = 0.78,
 ) -> list[dict[str, Any]]:
-    """Find open reports/cases within 300m, 3h, same subject type, and token overlap."""
+    """Find open reports/cases within 300m, 3h, same subject type, via text or visual hash/labels."""
     cand_id = candidate.get("id")
     cand_subj = subject_type(candidate.get("category", ""))
     cand_lat = float(candidate["lat"])
     cand_lon = float(candidate["lon"])
     cand_time = _parse_iso(candidate["createdAt"])
     cand_text = candidate.get("translatedText") or candidate.get("originalText") or ""
+    cand_hash = candidate.get("imageHash")
+    cand_labels = candidate.get("imageLabels") or []
 
     matches: list[dict[str, Any]] = []
     for item in existing_items:
@@ -76,8 +80,17 @@ def find_duplicate_candidates(
 
         item_text = item.get("translatedText") or item.get("originalText") or ""
         sim = token_similarity(cand_text, item_text)
-        if sim < min_similarity:
+        img_sim = dhash_similarity(cand_hash, item.get("imageHash"))
+        lbl_sim = label_similarity(cand_labels, item.get("imageLabels"))
+
+        is_text_match = sim >= min_similarity
+        is_visual_match = img_sim >= min_image_similarity
+        is_label_match = lbl_sim >= 0.50 and bool(cand_labels) and bool(item.get("imageLabels"))
+
+        if not (is_text_match or is_visual_match or is_label_match):
             continue
+
+        match_type = "visual-dhash" if is_visual_match else ("rekognition-labels" if is_label_match and not is_text_match else "text")
 
         matches.append(
             {
@@ -88,9 +101,18 @@ def find_duplicate_candidates(
                 "distanceM": round(dist, 1),
                 "hoursApart": round(hours_diff, 2),
                 "similarity": sim,
+                "imageSimilarity": img_sim if img_sim > 0 else None,
+                "labelSimilarity": lbl_sim if lbl_sim > 0 else None,
+                "matchType": match_type,
                 "summary": item_text[:120],
             }
         )
 
-    matches.sort(key=lambda m: (m["distanceM"], -m["similarity"]))
+    matches.sort(
+        key=lambda m: (
+            -(m.get("imageSimilarity") or 0.0),
+            m["distanceM"],
+            -m["similarity"],
+        )
+    )
     return matches

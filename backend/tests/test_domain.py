@@ -6,6 +6,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.domain.dedup import find_duplicate_candidates, token_similarity
+from src.domain.image_service import check_category_match, dhash_hamming_distance, dhash_similarity, label_similarity
 from src.domain.matching import rank_volunteers
 from src.domain.scoring import compute_priority_score, priority_band
 from src.domain.state_machine import InvalidTransitionError, build_event, validate_transition
@@ -169,6 +170,50 @@ class DomainTests(unittest.TestCase):
         self.assertIn("India Gate", en)
         self.assertIn("elderly person", en)
         self.assertIn("unconscious", en)
+
+    def test_image_dhash_and_label_dedup(self) -> None:
+        h1 = "0123456789abcdef"
+        h2 = "0123456789abcdee"  # 1 bit flipped -> 98.4% similar
+        self.assertEqual(dhash_hamming_distance(h1, h2), 1)
+        self.assertGreater(dhash_similarity(h1, h2), 0.95)
+        self.assertGreaterEqual(label_similarity(["Dog", "Animal", "Street"], ["Dog", "Animal", "Road"]), 0.5)
+
+        chk_ok = check_category_match("ANIMAL_INJURED", ["Dog", "Animal"])
+        self.assertTrue(chk_ok["matched"])
+        chk_bad = check_category_match("PERSON_COLD", ["Dog", "Pet"])
+        self.assertFalse(chk_bad["matched"])
+
+        now = datetime.now(timezone.utc)
+        existing = [
+            {
+                "id": "REP-IMG-1",
+                "entityType": "REPORT",
+                "trackingCode": "WR-9001",
+                "status": "RECEIVED",
+                "category": "ANIMAL_INJURED",
+                "lat": 28.6315,
+                "lon": 77.2167,
+                "createdAt": (now - timedelta(minutes=15)).isoformat(),
+                "translatedText": "Brown stray near metro gate",
+                "imageHash": h1,
+                "imageLabels": ["Dog", "Animal"],
+            }
+        ]
+        # Completely different text, yet matched by visual dHash!
+        cand = {
+            "id": "REP-IMG-2",
+            "category": "ANIMAL_INJURED",
+            "lat": 28.6317,
+            "lon": 77.2168,
+            "createdAt": now.isoformat(),
+            "translatedText": "Possible puppy spotted outside shop",
+            "imageHash": h2,
+            "imageLabels": ["Puppy"],
+        }
+        matches = find_duplicate_candidates(cand, existing)
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0]["matchType"], "visual-dhash")
+        self.assertGreater(matches[0]["imageSimilarity"], 0.95)
 
 
 if __name__ == "__main__":

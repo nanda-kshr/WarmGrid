@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import type { Category, RescueRecord, Shelter, WeatherState } from '../types';
+import { computeImageDHash } from '../utils/imageHash';
 import { LiveMap } from './LiveMap';
 import { PriorityBadge } from './PriorityBadge';
 
@@ -170,9 +171,11 @@ export function PublicReportPage() {
     setSubmitting(true);
     try {
       let photoKey: string | undefined;
+      let imageHash: string | undefined;
       let hasPhoto = false;
       if (photoFile) {
         hasPhoto = true;
+        imageHash = (await computeImageDHash(photoFile)) || undefined;
         const presign = await api.presignPhoto(photoFile.name, photoFile.type || 'image/jpeg');
         photoKey = presign.photoKey;
         if (presign.uploadUrl) {
@@ -194,6 +197,7 @@ export function PublicReportPage() {
           locationLabel,
           hasPhoto,
           photoKey,
+          imageHash,
           language: lang,
         },
         idemKey
@@ -268,6 +272,23 @@ export function PublicReportPage() {
             <div className="text-[13px] text-[#7A7164]">
               {createdReport.locationLabel} • {createdReport.translationSource}
             </div>
+            {createdReport.imageLabels && createdReport.imageLabels.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {createdReport.imageLabels.slice(0, 6).map((lbl) => (
+                  <span
+                    key={lbl}
+                    className="px-2 py-0.5 rounded-xl bg-[#D7EFEA] text-[#0F766E] text-[13px] font-semibold"
+                  >
+                    {lbl}
+                  </span>
+                ))}
+              </div>
+            )}
+            {createdReport.categoryCheck?.matched === false && (
+              <div className="text-[13px] text-[#7C3A06] bg-[#FCE9D4] border border-[#F0C896] rounded-xl px-2.5 py-1.5">
+                {createdReport.categoryCheck.note}
+              </div>
+            )}
           </div>
 
           <button
