@@ -83,7 +83,9 @@ export function LiveMap({
     const map = L.map(containerRef.current, {
       center: [28.6139, 77.209],
       zoom: 12,
+      zoomControl: false,
     });
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
     // Clean routes-only basemap with no building clutter (no API key required)
     L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
