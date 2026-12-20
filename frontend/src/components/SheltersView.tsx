@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { Shelter } from '../types';
 
@@ -19,6 +19,10 @@ export function SheltersView({
 }: SheltersViewProps) {
   const [segment, setSegment] = useState<'HUMAN' | 'ANIMAL' | 'SUPPLIES'>('HUMAN');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [segment]);
 
   const filteredShelters = shelters.filter((s) =>
     segment === 'HUMAN' ? s.humanCapacity > 0 : segment === 'ANIMAL' ? s.animalCapacity > 0 : true

@@ -100,6 +100,10 @@ export function CasesView({
   }, [initialSubTab]);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [subTab]);
+
+  useEffect(() => {
     if (eligible.length > 0) {
       setPrimaryVolId(eligible[0].volunteerId);
       setBackupVolId(eligible[1]?.volunteerId || '');

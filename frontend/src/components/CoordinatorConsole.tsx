@@ -43,6 +43,10 @@ export function CoordinatorConsole({
   const { user, logout } = useAuth();
   const isCoord = user?.role === 'COORDINATOR' || user?.role === 'SENIOR';
   const [tab, setTab] = useState<TabId>(isCoord ? initialTab : 'shelters');
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
   const [data, setData] = useState<DashboardData | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);

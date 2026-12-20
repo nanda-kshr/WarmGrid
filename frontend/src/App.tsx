@@ -60,7 +60,12 @@ function AppShell() {
   const navigate = (path: string) => {
     window.location.hash = path;
     setRoute(parseRoute());
+    window.scrollTo(0, 0);
   };
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [route.view]);
 
   // Enforce route guards by auth state & role (and auto-redirect off /login once user is set)
   useEffect(() => {
