@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
-  AlertTriangle,
   BedDouble,
   CheckCircle2,
   LogOut,
@@ -215,18 +214,6 @@ export function CoordinatorConsole({
             <span className="hidden sm:inline">Report</span>
           </button>
 
-          {isCoord && (
-            <button
-              type="button"
-              onClick={() => setShowAlertSheet(true)}
-              className="min-h-[44px] px-3 rounded-xl bg-[#FCE9D4] hover:bg-[#F8DFC0] border border-[#F0C896] text-[13px] font-semibold text-[#7C3A06] inline-flex items-center gap-1.5"
-            >
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Alert:</span>
-              <span>{weather.alertMode}</span>
-            </button>
-          )}
-
           {user && (
             <span className="hidden lg:inline-flex items-center px-2.5 py-1 rounded-xl bg-[#D7EFEA] text-[#0F766E] text-[13px] font-semibold">
               {user.name} • {user.role}
@@ -322,6 +309,7 @@ export function CoordinatorConsole({
                 setTab('cases');
               }}
               onNavigateTab={(t) => setTab(t)}
+              onOpenAlertSheet={() => setShowAlertSheet(true)}
             />
           )}
 

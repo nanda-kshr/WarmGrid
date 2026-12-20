@@ -1,3 +1,4 @@
+import { AlertTriangle, ChevronRight } from 'lucide-react';
 import type { DashboardData, RescueRecord } from '../types';
 import { LiveMap } from './LiveMap';
 import { PriorityBadge } from './PriorityBadge';
@@ -7,6 +8,7 @@ interface CommandCentreViewProps {
   onOpenReport: (id: string) => void;
   onOpenCase: (id: string) => void;
   onNavigateTab: (tab: 'reports' | 'cases' | 'map' | 'shelters') => void;
+  onOpenAlertSheet: () => void;
 }
 
 export function CommandCentreView({
@@ -14,12 +16,35 @@ export function CommandCentreView({
   onOpenReport,
   onOpenCase,
   onNavigateTab,
+  onOpenAlertSheet,
 }: CommandCentreViewProps) {
-  const { kpis } = data;
+  const { kpis, weather } = data;
   const topFive: RescueRecord[] = data.needsAttention.slice(0, 5);
 
   return (
     <div className="space-y-4">
+      {/* Big Horizontal Cold Wave Alert Button */}
+      <button
+        type="button"
+        onClick={onOpenAlertSheet}
+        className="w-full min-h-[60px] rounded-xl bg-[#FCE9D4] hover:bg-[#F8DFC0] border border-[#F0C896] px-4 py-3 flex items-center justify-between gap-3 text-left transition"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <AlertTriangle className="w-5 h-5 text-[#7C3A06] shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[15px] font-semibold text-[#7C3A06] truncate">
+              {weather.alertMode === 'NONE'
+                ? 'Cold Wave Alert: OFF'
+                : `Cold Wave Alert: ${weather.alertMode}`}
+            </div>
+            <div className="text-[13px] text-[#7C3A06] truncate">
+              {weather.alerts?.[0]?.title || 'Tap to view source, poll SACHET, or change alert mode'}
+            </div>
+          </div>
+        </div>
+        <ChevronRight className="w-5 h-5 text-[#7C3A06] shrink-0" />
+      </button>
+
       {/* 3 Big KPI Tiles */}
       <div className="grid grid-cols-3 gap-3">
         <button
