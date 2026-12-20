@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, LogOut, Snowflake } from 'lucide-react';
+import { ArrowLeft, LogOut, PlusCircle, Snowflake } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CoordinatorConsole } from './components/CoordinatorConsole';
 import { LoadingBar } from './components/LoadingBar';
@@ -156,6 +156,14 @@ function AppShell() {
                 Console
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => navigate('/report')}
+              className="min-h-[44px] px-3 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[13px] font-semibold text-[#0F766E] inline-flex items-center gap-1"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span className="hidden sm:inline">Create report</span>
+            </button>
             <button
               type="button"
               onClick={() => logout(true)}

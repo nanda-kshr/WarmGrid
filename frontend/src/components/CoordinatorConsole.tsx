@@ -9,6 +9,7 @@ import {
   MoreHorizontal,
   Navigation,
   Play,
+  PlusCircle,
   RefreshCw,
   ShieldAlert,
   Snowflake,
@@ -179,13 +180,16 @@ export function CoordinatorConsole({
 
   const weather = data.weather;
   const allNavItems = [
-    { id: 'home' as const, label: 'Home', Icon: Activity, badge: data.needsAttention.length },
-    { id: 'reports' as const, label: 'Reports', Icon: ShieldAlert, badge: incomingReports.length },
-    { id: 'cases' as const, label: 'Cases', Icon: Users, badge: activeCases.length },
-    { id: 'map' as const, label: 'Map', Icon: MapIcon, badge: null },
-    { id: 'shelters' as const, label: 'Shelters', Icon: BedDouble, badge: data.kpis.freeBeds },
+    { id: 'home' as const, label: 'Home', Icon: Activity, badge: data.needsAttention.length, href: null },
+    { id: 'reports' as const, label: 'Reports', Icon: ShieldAlert, badge: incomingReports.length, href: null },
+    { id: 'cases' as const, label: 'Cases', Icon: Users, badge: activeCases.length, href: null },
+    { id: 'map' as const, label: 'Map', Icon: MapIcon, badge: null, href: null },
+    { id: 'shelters' as const, label: 'Shelters', Icon: BedDouble, badge: data.kpis.freeBeds, href: null },
+    { id: 'create' as const, label: 'New', Icon: PlusCircle, badge: null, href: '/report' },
   ];
-  const navItems = isCoord ? allNavItems : allNavItems.filter((item) => item.id === 'shelters');
+  const navItems = isCoord
+    ? allNavItems
+    : allNavItems.filter((item) => item.id === 'shelters' || item.id === 'create');
 
   const offeredCase = activeCases.find((c) => c.status === 'OFFERED');
 
@@ -246,12 +250,12 @@ export function CoordinatorConsole({
           aria-label="Primary rail navigation"
           className="hidden md:flex flex-col w-16 shrink-0 border-r border-[#E7DFCF] bg-[#FFFDF8] py-3 gap-2 items-center"
         >
-          {navItems.map(({ id, label, Icon, badge }) => (
+          {navItems.map(({ id, label, Icon, badge, href }) => (
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
-              title={label}
+              onClick={() => (href ? onNavigateRoute(href) : setTab(id as TabId))}
+              title={href ? 'Create report' : label}
               className={`relative w-12 min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold transition ${
                 tab === id
                   ? 'bg-[#0F766E] text-[#FFFDF8]'
@@ -501,12 +505,12 @@ export function CoordinatorConsole({
         aria-label="Mobile bottom navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[#FFFDF8] border-t border-[#E7DFCF] flex items-center justify-around px-2"
       >
-        {navItems.map(({ id, label, Icon, badge }) => (
+        {navItems.map(({ id, label, Icon, badge, href }) => (
           <button
             key={id}
             type="button"
-            onClick={() => setTab(id)}
-            className={`relative min-w-[64px] min-h-[48px] px-3 flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold ${
+            onClick={() => (href ? onNavigateRoute(href) : setTab(id as TabId))}
+            className={`relative min-w-[52px] min-h-[48px] px-2 flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold ${
               tab === id ? 'text-[#0F766E]' : 'text-[#2B2620]'
             }`}
           >
