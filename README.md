@@ -18,7 +18,7 @@ During severe North Indian cold waves (3–5 °C overnight), NGOs and animal res
 
 **WinterRescue** equips:
 1. **Members of the public** with a mobile-friendly Hindi + English report page (map pin / GPS, optional photo, optional phone, tracking code).
-2. **NGO coordinators** with a dark-ops Command Centre, priority queue, explainable scoring/dispatch, SLA timeout auto-reassignment, shelter bed reservation, and blanket inventory.
+2. **NGO coordinators** with a responsive CREAM-themed Command Centre (with Home analytics graphs), priority queue, explainable scoring/dispatch, SLA timeout auto-reassignment, shelter bed reservation, and blanket inventory.
 3. **Field volunteers** with a lightweight mobile status app (Accept/Decline offers, En route / On scene / Rescued / Handed over / Resolved, live location updates).
 
 ---
@@ -34,6 +34,7 @@ flowchart LR
   APIGW --> ApiFn["AWS Lambda (Python 3.12, arm64)<br/>winterrescue-api-dev"]
   ApiFn -->|Single-table CRUD + GSI1| DDB["Amazon DynamoDB<br/>(winterrescue-dev)"]
   ApiFn -->|Presign PUT / GET| S3
+  ApiFn -->|DetectLabels on S3 Photo| Rekog["Amazon Rekognition<br/>(No Face Biometrics)"]
   ApiFn -->|TranslateText + Glossary Fallback| Translate["Amazon Translate"]
   EB1["Amazon EventBridge Scheduler<br/>(rate: 1 minute)"] -->|sla_sweep| SchedFn["AWS Lambda<br/>winterrescue-scheduler-dev"]
   EB2["Amazon EventBridge Scheduler<br/>(rate: 10 minutes)"] -->|sachet_poll| SchedFn
@@ -47,6 +48,7 @@ flowchart LR
 - **AWS Lambda (Python 3.12, arm64)**: Stateless API router and scheduled worker; scales to zero with pay-per-request pricing.
 - **Amazon DynamoDB**: Single-table store (`PK`/`SK` + `GSI1` on status/priority) with conditional optimistic locking (`version`) and immutable `EVENT#` audit logs.
 - **Amazon S3**: Private bucket for optional incident photos using time-limited presigned PUT/GET URLs (no public ACLs).
+- **Amazon Rekognition (`DetectLabels`)**: Extracts scene/subject labels (`Person`, `Dog`, `Cat`, `Cow`, `Blanket`, etc.) from uploaded S3 photos to flag category mismatches and boost visual duplicate detection via label overlap (no face biometrics stored).
 - **Amazon Translate**: Translates Hindi/Devanagari reports to English while storing both original and translated text (with a deterministic rescue-glossary fallback if blocked by an account SCP or offline).
 - **Amazon EventBridge Scheduler**: Triggers `winterrescue-scheduler-dev` every 1 minute for SLA offer timeouts + 45-minute bed reservation expiry, and every 10 minutes to poll the NDMA SACHET RSS feed.
 
@@ -69,7 +71,12 @@ $$P = 100 \cdot \text{clip}\big(0.30\cdot \text{Life} + 0.20\cdot \text{Vuln} + 
 Every report/case stores and renders the full 7-term breakdown.
 
 ### 2. Duplicate Detection & Non-Destructive Merge
-New reports are compared against open reports/cases within **300 m** (Haversine distance) and **3 hours**, with matching **subject type** (`PERSON` vs `ANIMAL`) and normalized English **token overlap** ($\text{Jaccard} \ge 0.15$). Matches are surfaced as `possible duplicate`; clicking **Merge** marks the duplicate `MERGED` (never deleted), increments `n_reporters`, and immediately re-scores priority.
+New reports are compared against open reports/cases within **300 m** (Haversine distance) and **3 hours**, with matching **subject type** (`PERSON` vs `ANIMAL`), using any of three signals:
+1. **Text overlap:** Normalized English token Jaccard similarity $\ge 0.15$.
+2. **Perceptual image hash (`dHash`):** 64-bit client-side canvas hash (`9×8` grayscale diff); Hamming similarity $\ge 0.78$ ($\le 14/64$ bits different) flags a **`visual-dhash`** match even when text differs.
+3. **Amazon Rekognition label overlap:** Label Jaccard similarity $\ge 0.50$ flags a **`rekognition-labels`** match.
+
+Matches are surfaced as `possible duplicate`; clicking **Merge** marks the duplicate `MERGED` (never deleted), increments `n_reporters`, and immediately re-scores priority.
 
 ### 3. Skill-Aware Dispatch & Match Explanation
 **Hard filters:** `verified == true`, `status == "AVAILABLE"`, and required skill (`PERSON_COLD` &rarr; `FIRST_AID`; `ANIMAL_INJURED`/`ANIMAL_COLD` &rarr; `ANIMAL_HANDLER` or `VET`). Every filtered-out volunteer is displayed with the exact rejection reason (e.g., `missing ANIMAL_HANDLER or VET`).
@@ -123,7 +130,7 @@ aws cloudformation deploy --parameter-overrides JwtSecret="$JWT_SECRET" ...
 ---
 
 ## What Is Real vs Simulated
-- **Real (Live AWS):** API Gateway HTTP API, Lambda functions, DynamoDB persistence (`winterrescue-dev`), S3 presigned photo uploads, EventBridge 1-min SLA sweep & 10-min SACHET poll schedules, Amplify Hosting, live NDMA SACHET RSS parsing, Leaflet/OSM maps, all scoring/dedup/matching/state-machine logic.
+- **Real (Live AWS):** API Gateway HTTP API, Lambda functions, DynamoDB persistence (`winterrescue-dev`), S3 presigned photo uploads, Amazon Rekognition `DetectLabels`, EventBridge 1-min SLA sweep & 10-min SACHET poll schedules, Amplify Hosting, live NDMA SACHET RSS parsing, Leaflet + Esri World Light Gray routes-only basemap (no API key), client-side perceptual `dHash`, HS256 JWT auth + RBAC, and all scoring/dedup/matching/state-machine logic.
 - **Simulated / Fallback:**
   - Seeded Delhi NCR dataset (`15` volunteers, `6` shelters, `20` closed historical cases, `3` open reports, `1` cached CAP alert) is simulated and clearly labeled in the UI footer and `simulated: true` flag.
   - `112` escalation prepares a verified dispatch summary + `tel:112` link for manual operator dialing (no automated 112 CAD integration claimed).
@@ -188,7 +195,7 @@ aws cloudformation deploy \
 ---
 
 ## Known Limitations & Production Roadmap
-- **Known Limitations:** Role-switcher instead of Cognito auth for hackathon speed; SACHET RSS occasionally lacks active Delhi cold-wave CAP entries and falls back to cached CAP + manual Alert Mode toggle; `translate:TranslateText` blocked by current sandbox SCP.
+- **Known Limitations:** Hackathon HS256 JWT auth with public demo accounts instead of Amazon Cognito; `COORDINATOR` and `SENIOR` currently share the same permissions; SACHET RSS occasionally lacks active Delhi cold-wave CAP entries and falls back to cached CAP + manual Alert Mode toggle; `translate:TranslateText` blocked by current sandbox SCP.
 - **Production Roadmap:**
   1. DLT-registered SMS & WhatsApp Business API notifications via Amazon SNS / Pinpoint.
   2. Offline-first PWA with IndexedDB report queuing for low-connectivity winter nights.
