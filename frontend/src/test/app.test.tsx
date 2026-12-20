@@ -5,7 +5,7 @@ import { App } from '../App';
 const MOCK_DASHBOARD = {
   kpis: {
     pendingReports: 3,
-    activeCases: 0,
+    activeCases: 1,
     closedCases: 20,
     freeVolunteers: 12,
     totalVolunteers: 15,
@@ -97,10 +97,30 @@ const MOCK_DASHBOARD = {
   ],
   cases: [],
   volunteers: [],
-  shelters: [],
+  shelters: [
+    {
+      id: 'SHL-01',
+      name: 'Kashmiri Gate Shelter',
+      shelterType: 'HUMAN',
+      lat: 28.6672,
+      lon: 77.2289,
+      facilities: ['HEATING', 'BLANKETS'],
+      humanCapacity: 50,
+      humanOccupied: 48,
+      humanReserved: 0,
+      humanFree: 2,
+      animalCapacity: 0,
+      animalOccupied: 0,
+      animalReserved: 0,
+      animalFree: 0,
+      inventory: { BLANKET: 12, FOOD_PACKET: 24 },
+      updatedAt: '2026-12-20T10:00:00Z',
+      isStale: false,
+      lowStock: false,
+    },
+  ],
 };
 
-// Mock leaflet so jsdom doesn't require real canvas/layout
 vi.mock('leaflet', () => {
   const noop = () => ({
     addTo: noop,
@@ -123,7 +143,7 @@ vi.mock('leaflet', () => {
   };
 });
 
-describe('WinterRescue App', () => {
+describe('WinterRescue Redesigned UI', () => {
   beforeEach(() => {
     window.location.hash = '/';
     vi.stubGlobal(
@@ -146,27 +166,51 @@ describe('WinterRescue App', () => {
     );
   });
 
-  it('renders Coordinator Console KPIs, weather banner, and queue navigation', async () => {
+  it('renders compact top bar, 3 big KPIs, resource chips, and progressive Reports view', async () => {
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByText(/COLD WAVE ALERT MODE: SEVERE/i)).toBeInTheDocument();
+      expect(screen.getByText(/Alert: SEVERE/i)).toBeInTheDocument();
     });
     expect(screen.getByText('Pending Reports')).toBeInTheDocument();
-    expect(screen.getByText('P0 CRITICAL')).toBeInTheDocument();
+    expect(screen.getByText('Active Cases')).toBeInTheDocument();
+    expect(screen.getByText('SLA Breaches')).toBeInTheDocument();
+    expect(screen.getByText(/Needs attention/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Incoming Reports/i }));
+    // Navigate to Reports via rail/bottom nav
+    const reportsBtns = screen.getAllByRole('button', { name: /Reports/i });
+    fireEvent.click(reportsBtns[0]);
     await waitFor(() => {
-      expect(screen.getByText(/Explainable Priority Score Breakdown/i)).toBeInTheDocument();
+      expect(screen.getByText(/Why this score\?/i)).toBeInTheDocument();
     });
+    fireEvent.click(screen.getByRole('button', { name: /Why this score\?/i }));
+    expect(screen.getByText(/unconscious\/hypothermic/i)).toBeInTheDocument();
   });
 
-  it('switches to Public Report (EN/HI) and submits bilingual report', async () => {
+  it('renders 3-step Public Report wizard and switches language', async () => {
+    window.location.hash = '/report';
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Public Report/i }));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'English' })).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole('button', { name: 'English' }));
     expect(screen.getByText(/Report Someone or an Animal in Cold Danger/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\. What/i)).toBeInTheDocument();
+    expect(screen.getByText(/2\. Where/i)).toBeInTheDocument();
+    expect(screen.getByText(/3\. Details/i)).toBeInTheDocument();
+  });
+
+  it('renders Shelters segmented control and Supplies counters', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText('Pending Reports')).toBeInTheDocument();
+    });
+    const shelterBtns = screen.getAllByRole('button', { name: /Shelters/i });
+    fireEvent.click(shelterBtns[0]);
+    await waitFor(() => {
+      expect(screen.getByText('Kashmiri Gate Shelter')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Supplies' }));
+    expect(screen.getByText('Blankets in Stock')).toBeInTheDocument();
+    expect(screen.getByText('Food Packets')).toBeInTheDocument();
   });
 });

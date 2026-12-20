@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Snowflake } from 'lucide-react';
+import { ArrowLeft, Snowflake } from 'lucide-react';
 import { CoordinatorConsole } from './components/CoordinatorConsole';
 import { PublicReportPage } from './components/PublicReportPage';
 import { VolunteerPage } from './components/VolunteerPage';
@@ -42,70 +42,39 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300">
-              <Snowflake className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-base font-bold tracking-tight text-white leading-none">
-                WinterRescue
+      {route.view === 'console' ? (
+        <div className="flex-1">
+          <CoordinatorConsole onNavigateRoute={navigate} />
+        </div>
+      ) : (
+        <>
+          <header className="sticky top-0 z-30 h-14 border-b border-slate-800 bg-slate-950/95 backdrop-blur px-4 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
+                <Snowflake className="w-5 h-5" />
               </div>
-              <div className="text-[11px] text-slate-400">
-                Delhi NCR Cold-Wave NGO Dispatch Console
-              </div>
+              <span className="text-base font-bold text-white">WinterRescue</span>
             </div>
-          </div>
-
-          <nav className="flex flex-wrap items-center gap-1.5" aria-label="Primary navigation">
             <button
               type="button"
               onClick={() => navigate('/')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                route.view === 'console'
-                  ? 'bg-cyan-500 text-slate-950'
-                  : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
-              }`}
+              className="min-h-[44px] px-3 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-cyan-400 inline-flex items-center gap-1.5"
             >
-              Coordinator Console
+              <ArrowLeft className="w-4 h-4" />
+              Console
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('/report')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                route.view === 'report'
-                  ? 'bg-cyan-500 text-slate-950'
-                  : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              Public Report (EN/HI)
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/volunteer/VOL-02')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                route.view === 'volunteer'
-                  ? 'bg-cyan-500 text-slate-950'
-                  : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              Volunteer Mobile
-            </button>
-          </nav>
-        </div>
-      </header>
+          </header>
+          <main className="flex-1">
+            {route.view === 'report' && <PublicReportPage />}
+            {route.view === 'volunteer' && (
+              <VolunteerPage initialVolunteerId={route.volunteerId} />
+            )}
+          </main>
+        </>
+      )}
 
-      <main className="flex-1">
-        {route.view === 'console' && <CoordinatorConsole />}
-        {route.view === 'report' && <PublicReportPage />}
-        {route.view === 'volunteer' && (
-          <VolunteerPage initialVolunteerId={route.volunteerId} />
-        )}
-      </main>
-
-      <footer className="border-t border-slate-800/80 bg-slate-950 py-3 px-4 text-center text-[11px] text-slate-500">
-        Simulated Delhi NCR operational data for hackathon demonstration • Designed for India DPDP Act alignment (data minimisation &amp; role-scoped phone visibility) • Built on AWS Serverless
+      <footer className="hidden md:block border-t border-slate-800/80 bg-slate-950 py-3 px-4 text-center text-sm text-slate-500">
+        Simulated Delhi NCR data • Designed for India DPDP Act alignment • Built on AWS Serverless
       </footer>
     </div>
   );
