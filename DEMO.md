@@ -7,7 +7,11 @@
 
 ## 3-Minute Demo Script (Exact Click Path)
 
-### 0:00 – 0:30 | Cold-Wave Alert Banner & Command Centre
+### 0:00 – 0:15 | Sign In (Role-Based Auth)
+- **Screen:** Open https://main.d12na5xrfcozyl.amplifyapp.com (`/#/login`).
+- **Click:** Under **Demo accounts (hackathon only)**, click **Use this account** on **Coordinator (`coordinator@demo.in`)**. Point out the `Asha Verma • COORDINATOR` chip in the top bar and the public **"Report an emergency"** link.
+
+### 0:15 – 0:30 | Cold-Wave Alert Banner & Command Centre
 - **Screen:** Open **Coordinator Console** (`/#/`).
 - **Point out:**
   - Top red **COLD WAVE ALERT MODE: SEVERE** banner showing NDMA SACHET poll timestamp + fallback + Alert Mode selector.

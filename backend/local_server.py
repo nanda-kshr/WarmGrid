@@ -31,7 +31,7 @@ class LocalHandler(BaseHTTPRequestHandler):
             self.send_header(k, v)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "content-type,idempotency-key,x-idempotency-key,x-actor-role,x-actor-id")
+        self.send_header("Access-Control-Allow-Headers", "authorization,content-type,idempotency-key,x-idempotency-key,x-actor-role,x-actor-id")
         self.end_headers()
         self.wfile.write(res["body"].encode("utf-8"))
 

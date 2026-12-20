@@ -53,7 +53,13 @@ const NEXT_STEP_MAP: Record<string, { action: string; label: string } | undefine
   HANDED_OVER: { action: 'RESOLVED', label: 'Mark Resolved' },
 };
 
-export function VolunteerPage({ initialVolunteerId }: { initialVolunteerId?: string }) {
+export function VolunteerPage({
+  initialVolunteerId,
+  allowSwitch = false,
+}: {
+  initialVolunteerId?: string;
+  allowSwitch?: boolean;
+}) {
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
   const [selectedId, setSelectedId] = useState(initialVolunteerId || 'VOL-02');
   const [loading, setLoading] = useState(true);
@@ -139,20 +145,26 @@ export function VolunteerPage({ initialVolunteerId }: { initialVolunteerId?: str
 
   return (
     <div className="max-w-lg mx-auto px-4 py-4 pb-24 sm:pb-6 space-y-4">
-      {/* Compact Volunteer Switcher & Location row */}
+      {/* Compact Volunteer Switcher (Coordinators only) & Location row */}
       <div className="flex items-center gap-2">
-        <select
-          aria-label="Select volunteer"
-          value={currentVol?.id || selectedId}
-          onChange={(e) => setSelectedId(e.target.value)}
-          className="min-w-0 flex-1 min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 text-[15px] text-[#2B2620] truncate"
-        >
-          {volunteers.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.id} — {v.name} ({v.status})
-            </option>
-          ))}
-        </select>
+        {allowSwitch ? (
+          <select
+            aria-label="Select volunteer"
+            value={currentVol?.id || selectedId}
+            onChange={(e) => setSelectedId(e.target.value)}
+            className="min-w-0 flex-1 min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 text-[15px] text-[#2B2620] truncate"
+          >
+            {volunteers.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.id} — {v.name} ({v.status})
+              </option>
+            ))}
+          </select>
+        ) : (
+          <div className="min-w-0 flex-1 min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 flex items-center text-[15px] font-semibold text-[#2B2620] truncate">
+            {currentVol ? `${currentVol.id} — ${currentVol.name}` : 'Volunteer'}
+          </div>
+        )}
         <button
           type="button"
           disabled={busy || !currentVol}

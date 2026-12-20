@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   BedDouble,
   CheckCircle2,
+  LogOut,
   Map as MapIcon,
   MoreHorizontal,
   Navigation,
@@ -15,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api';
+import { useAuth } from '../context/AuthContext';
 import type {
   CaseEvent,
   DashboardData,
@@ -32,10 +34,14 @@ type TabId = 'home' | 'reports' | 'cases' | 'map' | 'shelters';
 
 export function CoordinatorConsole({
   onNavigateRoute,
+  initialTab = 'home',
 }: {
   onNavigateRoute: (path: string) => void;
+  initialTab?: TabId;
 }) {
-  const [tab, setTab] = useState<TabId>('home');
+  const { user, logout } = useAuth();
+  const isCoord = user?.role === 'COORDINATOR' || user?.role === 'SENIOR';
+  const [tab, setTab] = useState<TabId>(isCoord ? initialTab : 'shelters');
   const [data, setData] = useState<DashboardData | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
@@ -175,19 +181,20 @@ export function CoordinatorConsole({
   }
 
   const weather = data.weather;
-  const navItems = [
+  const allNavItems = [
     { id: 'home' as const, label: 'Home', Icon: Activity, badge: data.needsAttention.length },
     { id: 'reports' as const, label: 'Reports', Icon: ShieldAlert, badge: incomingReports.length },
     { id: 'cases' as const, label: 'Cases', Icon: Users, badge: activeCases.length },
     { id: 'map' as const, label: 'Map', Icon: MapIcon, badge: null },
     { id: 'shelters' as const, label: 'Shelters', Icon: BedDouble, badge: data.kpis.freeBeds },
   ];
+  const navItems = isCoord ? allNavItems : allNavItems.filter((item) => item.id === 'shelters');
 
   const offeredCase = activeCases.find((c) => c.status === 'OFFERED');
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF6EE] text-[#2B2620]">
-      {/* Compact Global Top Bar: Logo + Alert Chip + "..." Demo Menu */}
+      {/* Compact Global Top Bar: Logo + Alert Chip + User/Role/Sign out + "..." Demo Menu */}
       <header className="sticky top-0 z-30 h-14 border-b border-[#E7DFCF] bg-[#FFFDF8] px-3 sm:px-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-[#D7EFEA] border border-[#0F766E] flex items-center justify-center text-[#0F766E] shrink-0">
@@ -197,13 +204,32 @@ export function CoordinatorConsole({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {isCoord && (
+            <button
+              type="button"
+              onClick={() => setShowAlertSheet(true)}
+              className="min-h-[44px] px-3 rounded-xl bg-[#FCE9D4] hover:bg-[#F8DFC0] border border-[#F0C896] text-[13px] font-semibold text-[#7C3A06] inline-flex items-center gap-1.5"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Alert:</span>
+              <span>{weather.alertMode}</span>
+            </button>
+          )}
+
+          {user && (
+            <span className="hidden lg:inline-flex items-center px-2.5 py-1 rounded-xl bg-[#D7EFEA] text-[#0F766E] text-[13px] font-semibold">
+              {user.name} • {user.role}
+            </span>
+          )}
+
           <button
             type="button"
-            onClick={() => setShowAlertSheet(true)}
-            className="min-h-[44px] px-3 rounded-xl bg-[#FCE9D4] hover:bg-[#F8DFC0] border border-[#F0C896] text-[13px] font-semibold text-[#7C3A06] inline-flex items-center gap-1.5"
+            aria-label="Sign out"
+            onClick={() => logout(true)}
+            className="min-h-[44px] px-3 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] text-[13px] font-semibold inline-flex items-center gap-1.5"
           >
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>Alert: {weather.alertMode}</span>
+            <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline">Sign out</span>
           </button>
 
           <button
@@ -594,66 +620,81 @@ export function CoordinatorConsole({
 
             <button
               type="button"
-              disabled={busy}
-              onClick={async () => {
+              onClick={() => {
                 setShowDemoMenu(false);
-                setBusy(true);
-                try {
-                  await api.runDemoScenario();
-                  notify('Demo scenario injected 2 Kashmiri Gate reports');
-                  await refresh();
-                } finally {
-                  setBusy(false);
-                }
+                logout(true);
               }}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px] inline-flex items-center gap-2"
+              className="w-full min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#0F766E] text-[#0F766E] font-semibold text-[15px] text-left"
             >
-              <Play className="w-4 h-4" />
-              Run demo scenario
+              Switch demo account
             </button>
 
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                setShowDemoMenu(false);
-                setBusy(true);
-                try {
-                  await api.seedData();
-                  notify('Seeded Delhi NCR dataset');
-                  await refresh();
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px] text-left"
-            >
-              Seed Delhi NCR (Reset)
-            </button>
+            {isCoord && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setShowDemoMenu(false);
+                    setBusy(true);
+                    try {
+                      await api.runDemoScenario();
+                      notify('Demo scenario injected 2 Kashmiri Gate reports');
+                      await refresh();
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px] inline-flex items-center gap-2"
+                >
+                  <Play className="w-4 h-4" />
+                  Run demo scenario
+                </button>
 
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                setShowDemoMenu(false);
-                setBusy(true);
-                try {
-                  if (offeredCase) {
-                    await api.simulateTimeout(offeredCase.id);
-                    notify(`Simulated SLA timeout on ${offeredCase.id}`);
-                  } else {
-                    await api.runSlaSweep();
-                    notify('Ran SLA sweep');
-                  }
-                  await refresh();
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px] text-left"
-            >
-              Simulate timeout {offeredCase ? `(${offeredCase.id})` : '(SLA sweep)'}
-            </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setShowDemoMenu(false);
+                    setBusy(true);
+                    try {
+                      await api.seedData();
+                      notify('Seeded Delhi NCR dataset');
+                      await refresh();
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px] text-left"
+                >
+                  Seed Delhi NCR (Reset)
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setShowDemoMenu(false);
+                    setBusy(true);
+                    try {
+                      if (offeredCase) {
+                        await api.simulateTimeout(offeredCase.id);
+                        notify(`Simulated SLA timeout on ${offeredCase.id}`);
+                      } else {
+                        await api.runSlaSweep();
+                        notify('Ran SLA sweep');
+                      }
+                      await refresh();
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px] text-left"
+                >
+                  Simulate timeout {offeredCase ? `(${offeredCase.id})` : '(SLA sweep)'}
+                </button>
+              </>
+            )}
 
             <button
               type="button"
@@ -666,52 +707,54 @@ export function CoordinatorConsole({
               Open Public Report (EN / हिन्दी)
             </button>
 
-            <div className="pt-2 border-t border-[#E7DFCF] space-y-2">
-              <div className="text-[13px] font-semibold text-[#7A7164]">Volunteer Switcher</div>
-              <div className="flex gap-2">
-                <select
-                  value={demoVolunteerId}
-                  onChange={(e) => setDemoVolunteerId(e.target.value)}
-                  className="min-w-0 flex-1 min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 text-[15px] text-[#2B2620]"
-                >
-                  {data.volunteers.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.id} — {v.name}
-                    </option>
-                  ))}
-                </select>
+            {isCoord && (
+              <div className="pt-2 border-t border-[#E7DFCF] space-y-2">
+                <div className="text-[13px] font-semibold text-[#7A7164]">Volunteer Switcher</div>
+                <div className="flex gap-2">
+                  <select
+                    value={demoVolunteerId}
+                    onChange={(e) => setDemoVolunteerId(e.target.value)}
+                    className="min-w-0 flex-1 min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 text-[15px] text-[#2B2620]"
+                  >
+                    {data.volunteers.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.id} — {v.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDemoMenu(false);
+                      onNavigateRoute(`/volunteer/${demoVolunteerId}`);
+                    }}
+                    className="min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#0F766E] text-[#0F766E] font-semibold text-[15px] shrink-0"
+                  >
+                    Open
+                  </button>
+                </div>
                 <button
                   type="button"
-                  onClick={() => {
+                  disabled={busy}
+                  onClick={async () => {
                     setShowDemoMenu(false);
-                    onNavigateRoute(`/volunteer/${demoVolunteerId}`);
+                    const vol = data.volunteers.find((v) => v.id === demoVolunteerId);
+                    if (!vol) return;
+                    await api.volunteerAction(vol.id, {
+                      action: 'LOCATION',
+                      lat: Number((vol.lat + 0.0005).toFixed(5)),
+                      lon: Number((vol.lon + 0.0005).toFixed(5)),
+                    });
+                    notify(`Shared location for ${vol.id}`);
+                    await refresh();
                   }}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#0F766E] text-[#0F766E] font-semibold text-[15px] shrink-0"
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-[#F3EDE0] hover:bg-[#E7DFCF] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px] inline-flex items-center gap-2"
                 >
-                  Open
+                  <Navigation className="w-4 h-4 text-[#0F766E]" />
+                  Share location ({demoVolunteerId})
                 </button>
               </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={async () => {
-                  setShowDemoMenu(false);
-                  const vol = data.volunteers.find((v) => v.id === demoVolunteerId);
-                  if (!vol) return;
-                  await api.volunteerAction(vol.id, {
-                    action: 'LOCATION',
-                    lat: Number((vol.lat + 0.0005).toFixed(5)),
-                    lon: Number((vol.lon + 0.0005).toFixed(5)),
-                  });
-                  notify(`Shared location for ${vol.id}`);
-                  await refresh();
-                }}
-                className="w-full min-h-[44px] px-4 rounded-xl bg-[#F3EDE0] hover:bg-[#E7DFCF] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px] inline-flex items-center gap-2"
-              >
-                <Navigation className="w-4 h-4 text-[#0F766E]" />
-                Share location ({demoVolunteerId})
-              </button>
-            </div>
+            )}
           </div>
         </div>
       )}

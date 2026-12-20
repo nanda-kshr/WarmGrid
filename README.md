@@ -83,6 +83,37 @@ where $\text{ETA} = \max\big(2,\ \frac{\text{distance\_km}}{25} \cdot 60\big)$ m
 
 ---
 
+## Authentication & Demo Accounts
+All console, dispatch, volunteer, and shelter API routes require a **JWT HS256 Bearer token** (12h expiry, signed with the `JWT_SECRET` environment variable / CloudFormation `NoEcho` parameter, never committed). Passwords are hashed with **PBKDF2-HMAC-SHA256** (120,000 iterations). `/auth/login` enforces per-IP rate limiting (10 attempts/minute).
+
+**Public (no login required):** `GET /health`, `POST /auth/login`, `POST /reports`, `GET /reports/track/:code`, `POST /photos/presign`, `GET /dashboard?public=1`.
+
+**Role-based access control (server-enforced):**
+- `COORDINATOR` / `SENIOR`: full access (reports, cases, dispatch, seed, demo scenario, simulate timeout, alert mode).
+- `VOLUNTEER`: scoped to their own `volunteerId` from the JWT; reporter phone hidden while `OFFERED` and revealed only after `ACCEPT`.
+- `SHELTER`: scoped to their own `shelterId` from the JWT.
+
+| Role | Name | Email | Linked Entity | Password (hackathon demo) |
+| --- | --- | --- | --- | --- |
+| `COORDINATOR` | Asha Verma | `coordinator@demo.in` | Full console | `Demo@123` |
+| `SENIOR` | Rohit Mehra | `senior@demo.in` | Full console | `Demo@123` |
+| `VOLUNTEER` | Priya Sharma (First aid) | `vol01@demo.in` | `VOL-01` | `Demo@123` |
+| `VOLUNTEER` | Imran Khan (Animal handler/Vet) | `vol02@demo.in` | `VOL-02` | `Demo@123` |
+| `VOLUNTEER` | Neha Gupta (Fatigued) | `vol03@demo.in` | `VOL-03` | `Demo@123` |
+| `VOLUNTEER` | Volunteers 04–15 | `vol04@demo.in` .. `vol15@demo.in` | `VOL-04` .. `VOL-15` | `Demo@123` |
+| `SHELTER` | Shelter Staff 1–6 | `shelter1@demo.in` .. `shelter6@demo.in` | `SHL-01` .. `SHL-06` | `Demo@123` |
+
+*(Re-seeding preserves `USER#` items so a signed-in coordinator is never logged out mid-demo.)*
+
+### Setting `JWT_SECRET`
+Pass `JwtSecret` as a CloudFormation/SAM parameter override at deploy time (never commit it):
+```bash
+JWT_SECRET=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
+aws cloudformation deploy --parameter-overrides JwtSecret="$JWT_SECRET" ...
+```
+
+---
+
 ## Privacy & Data Minimisation
 - Designed for **India's DPDP Act alignment** (data minimisation & purpose limitation; not a legal compliance certification):
   - Coordinator sees reporter phone for verification.
@@ -161,5 +192,5 @@ aws cloudformation deploy \
 - **Production Roadmap:**
   1. DLT-registered SMS & WhatsApp Business API notifications via Amazon SNS / Pinpoint.
   2. Offline-first PWA with IndexedDB report queuing for low-connectivity winter nights.
-  3. Amazon Cognito RBAC for coordinators vs volunteers.
+  3. Amazon Cognito user pools with MFA, password reset, and RBAC replacing the hackathon HS256 JWT auth.
   4. Formal 112 ERSS CAD webhook/integration and DPDP Act legal review.

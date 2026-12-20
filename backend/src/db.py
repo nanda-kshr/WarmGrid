@@ -109,9 +109,18 @@ class LocalJsonStore:
                 if str(v.get("PK", "")).startswith(pk_prefix) and v.get("SK") == sk
             ]
 
-    def clear_all(self) -> None:
+    def clear_all(self, preserve_prefixes: tuple[str, ...] = ()) -> None:
         with self._lock:
-            self._save({})
+            if not preserve_prefixes:
+                self._save({})
+                return
+            data = self._load()
+            kept = {
+                k: v
+                for k, v in data.items()
+                if any(str(v.get("PK", "")).startswith(p) for p in preserve_prefixes)
+            }
+            self._save(kept)
 
 
 class DynamoStore:
@@ -160,7 +169,7 @@ class DynamoStore:
             items.extend(resp.get("Items", []))
         return [from_ddb(i) for i in items]
 
-    def clear_all(self) -> None:
+    def clear_all(self, preserve_prefixes: tuple[str, ...] = ()) -> None:
         items: list[dict[str, Any]] = []
         resp = self.table.scan(ProjectionExpression="PK, SK")
         items.extend(resp.get("Items", []))
@@ -171,6 +180,8 @@ class DynamoStore:
             )
             items.extend(resp.get("Items", []))
         for it in items:
+            if preserve_prefixes and any(str(it.get("PK", "")).startswith(p) for p in preserve_prefixes):
+                continue
             self.table.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
 
     def query_gsi1(self, gsi1pk: str) -> list[dict[str, Any]]:
@@ -187,7 +198,7 @@ class DynamoStore:
             items.extend(resp.get("Items", []))
         return [from_ddb(i) for i in items]
 
-    def clear_all(self) -> None:
+    def clear_all(self, preserve_prefixes: tuple[str, ...] = ()) -> None:
         items: list[dict[str, Any]] = []
         resp = self.table.scan(ProjectionExpression="PK, SK")
         items.extend(resp.get("Items", []))
@@ -198,6 +209,8 @@ class DynamoStore:
             )
             items.extend(resp.get("Items", []))
         for it in items:
+            if preserve_prefixes and any(str(it.get("PK", "")).startswith(p) for p in preserve_prefixes):
+                continue
             self.table.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
 
     def scan_prefix(self, pk_prefix: str, sk: str = "META") -> list[dict[str, Any]]:
@@ -215,7 +228,7 @@ class DynamoStore:
             items.extend(resp.get("Items", []))
         return [from_ddb(i) for i in items]
 
-    def clear_all(self) -> None:
+    def clear_all(self, preserve_prefixes: tuple[str, ...] = ()) -> None:
         items: list[dict[str, Any]] = []
         resp = self.table.scan(ProjectionExpression="PK, SK")
         items.extend(resp.get("Items", []))
@@ -226,6 +239,8 @@ class DynamoStore:
             )
             items.extend(resp.get("Items", []))
         for it in items:
+            if preserve_prefixes and any(str(it.get("PK", "")).startswith(p) for p in preserve_prefixes):
+                continue
             self.table.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
 
 

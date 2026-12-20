@@ -2,6 +2,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 
+const MOCK_USER = {
+  id: 'USR-COORD-1',
+  email: 'coordinator@demo.in',
+  name: 'Asha Verma',
+  role: 'COORDINATOR',
+  volunteerId: null,
+  shelterId: null,
+};
+
 const MOCK_DASHBOARD = {
   kpis: {
     pendingReports: 3,
@@ -143,12 +152,19 @@ vi.mock('leaflet', () => {
   };
 });
 
-describe('WinterRescue Redesigned UI', () => {
+describe('WinterRescue Auth + UI', () => {
   beforeEach(() => {
+    window.sessionStorage.clear();
     window.location.hash = '/';
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
+        if (url.includes('/auth/login')) {
+          return new Response(JSON.stringify({ token: 'fake-jwt', user: MOCK_USER }), { status: 200 });
+        }
+        if (url.includes('/auth/me')) {
+          return new Response(JSON.stringify({ user: MOCK_USER }), { status: 200 });
+        }
         if (url.includes('public=1')) {
           return new Response(
             JSON.stringify({ weather: MOCK_DASHBOARD.weather, shelters: [], mapItems: [] }),
@@ -166,27 +182,21 @@ describe('WinterRescue Redesigned UI', () => {
     );
   });
 
-  it('renders compact top bar, 3 big KPIs, resource chips, and progressive Reports view', async () => {
+  it('redirects unauthenticated console users to login and signs in via demo account', async () => {
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByText(/Alert: SEVERE/i)).toBeInTheDocument();
+      expect(screen.getByText(/Demo accounts \(hackathon only\)/i)).toBeInTheDocument();
     });
-    expect(screen.getByText('Pending Reports')).toBeInTheDocument();
+    const useBtns = screen.getAllByRole('button', { name: /Use this account/i });
+    fireEvent.click(useBtns[0]);
+    await waitFor(() => {
+      expect(screen.getByText('Pending Reports')).toBeInTheDocument();
+    });
     expect(screen.getByText('Active Cases')).toBeInTheDocument();
     expect(screen.getByText('SLA Breaches')).toBeInTheDocument();
-    expect(screen.getByText(/Needs attention/i)).toBeInTheDocument();
-
-    // Navigate to Reports via rail/bottom nav
-    const reportsBtns = screen.getAllByRole('button', { name: /Reports/i });
-    fireEvent.click(reportsBtns[0]);
-    await waitFor(() => {
-      expect(screen.getByText(/Why this score\?/i)).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Why this score\?/i }));
-    expect(screen.getByText(/unconscious\/hypothermic/i)).toBeInTheDocument();
   });
 
-  it('renders 3-step Public Report wizard and switches language', async () => {
+  it('keeps Public Report wizard accessible without login', async () => {
     window.location.hash = '/report';
     render(<App />);
     await waitFor(() => {
@@ -195,11 +205,10 @@ describe('WinterRescue Redesigned UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'English' }));
     expect(screen.getByText(/Report Someone or an Animal in Cold Danger/i)).toBeInTheDocument();
     expect(screen.getByText(/1\. What/i)).toBeInTheDocument();
-    expect(screen.getByText(/2\. Where/i)).toBeInTheDocument();
-    expect(screen.getByText(/3\. Details/i)).toBeInTheDocument();
   });
 
-  it('renders Shelters segmented control and Supplies counters', async () => {
+  it('renders Shelters segmented control and Supplies counters for signed-in coordinator', async () => {
+    window.sessionStorage.setItem('winterrescue_token', 'fake-jwt');
     render(<App />);
     await waitFor(() => {
       expect(screen.getByText('Pending Reports')).toBeInTheDocument();

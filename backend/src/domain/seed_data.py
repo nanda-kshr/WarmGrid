@@ -11,7 +11,7 @@ def build_seed_dataset(now: datetime | None = None) -> dict[str, Any]:
     volunteers = [
         {
             "id": "VOL-01",
-            "name": "Aarav Sharma",
+            "name": "Priya Sharma",
             "phone": "+91-9811001001",
             "lat": 28.6131,
             "lon": 77.2292,  # Very close to India Gate / CP, ONLY FIRST_AID (rejected for animal cases!)
@@ -27,7 +27,7 @@ def build_seed_dataset(now: datetime | None = None) -> dict[str, Any]:
         },
         {
             "id": "VOL-02",
-            "name": "Dr. Meera Nair",
+            "name": "Imran Khan",
             "phone": "+91-9811001002",
             "lat": 28.6220,
             "lon": 77.2190,
@@ -43,7 +43,7 @@ def build_seed_dataset(now: datetime | None = None) -> dict[str, Any]:
         },
         {
             "id": "VOL-03",
-            "name": "Rohan Verma",
+            "name": "Neha Gupta",
             "phone": "+91-9811001003",
             "lat": 28.6345,
             "lon": 77.2180,
@@ -51,10 +51,10 @@ def build_seed_dataset(now: datetime | None = None) -> dict[str, Any]:
             "status": "AVAILABLE",
             "verified": True,
             "skills": ["ANIMAL_HANDLER", "FIRST_AID"],
-            "activeLoad": 0,
+            "activeLoad": 1,
             "maxLoad": 2,
             "reliability": 0.91,
-            "fatigue": 0.18,
+            "fatigue": 0.85,
             "simulated": True,
         },
         {

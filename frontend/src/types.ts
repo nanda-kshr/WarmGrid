@@ -1,5 +1,15 @@
 export type Category = 'PERSON_COLD' | 'ANIMAL_INJURED' | 'ANIMAL_COLD';
 export type PriorityBand = 'P0' | 'P1' | 'P2' | 'P3';
+export type UserRole = 'COORDINATOR' | 'SENIOR' | 'VOLUNTEER' | 'SHELTER';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  volunteerId?: string | null;
+  shelterId?: string | null;
+}
 
 export interface ScoreTerm {
   term: string;

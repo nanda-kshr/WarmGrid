@@ -14,6 +14,10 @@ Parameters:
   SlaTimeoutSeconds:
     Type: Number
     Default: 120
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    Description: HS256 secret used to sign JWT tokens (never commit real secrets)
 
 Resources:
   WinterRescueTable:
@@ -121,6 +125,7 @@ Resources:
           PHOTO_BUCKET: !Ref PhotoBucket
           SLA_TIMEOUT_SECONDS: !Ref SlaTimeoutSeconds
           TRANSLATE_REGION: !Ref AWS::Region
+          JWT_SECRET: !Ref JwtSecret
 
   SchedulerFunction:
     Type: AWS::Lambda::Function
@@ -139,6 +144,7 @@ Resources:
           PHOTO_BUCKET: !Ref PhotoBucket
           SLA_TIMEOUT_SECONDS: !Ref SlaTimeoutSeconds
           TRANSLATE_REGION: !Ref AWS::Region
+          JWT_SECRET: !Ref JwtSecret
 
   WinterRescueHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -151,6 +157,7 @@ Resources:
           - !Ref AllowedOrigin2
         AllowMethods: [GET, POST, PATCH, PUT, OPTIONS]
         AllowHeaders:
+          - authorization
           - content-type
           - idempotency-key
           - x-idempotency-key

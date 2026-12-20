@@ -4,6 +4,13 @@ import uuid
 from typing import Any
 
 from src.db import get_store
+from src.domain.auth import (
+    build_demo_users,
+    check_rate_limit,
+    create_jwt,
+    public_user_dict,
+    verify_password,
+)
 from src.domain.dedup import find_duplicate_candidates
 from src.domain.geo import coarsen_coords
 from src.domain.matching import rank_volunteers
@@ -1084,10 +1091,52 @@ def get_dashboard(public_mode: bool = False) -> dict[str, Any]:
     }
 
 
+def seed_users(force_upsert: bool = True) -> int:
+    store = get_store()
+    users = build_demo_users()
+    for u in users:
+        pk = f"USER#{u['email'].lower()}"
+        if not force_upsert and store.get_item(pk, "META"):
+            continue
+        store.put_item(
+            {
+                "PK": pk,
+                "SK": "META",
+                "GSI1PK": "ENTITY#USER",
+                "GSI1SK": u["email"].lower(),
+                **u,
+            }
+        )
+    return len(users)
+
+
+def ensure_demo_users() -> None:
+    store = get_store()
+    if not store.get_item("USER#coordinator@demo.in", "META"):
+        seed_users(force_upsert=False)
+
+
+def login_user(email: str, password: str, client_ip: str = "unknown") -> dict[str, Any]:
+    if not check_rate_limit(client_ip):
+        raise PermissionError("Too many login attempts. Please wait a minute and try again.")
+    clean_email = (email or "").strip().lower()
+    if not clean_email or not password:
+        raise ValueError("Invalid email or password")
+    ensure_demo_users()
+    store = get_store()
+    user = store.get_item(f"USER#{clean_email}", "META")
+    if not user or not verify_password(password, str(user.get("passwordHash", ""))):
+        raise ValueError("Invalid email or password")
+    token = create_jwt(user)
+    return {"token": token, "user": public_user_dict(user)}
+
+
 def seed_database() -> dict[str, Any]:
     store = get_store()
-    store.clear_all()
+    # Preserve USER# records so re-seeding mid-demo never logs out a signed-in coordinator
+    store.clear_all(preserve_prefixes=("USER#",))
     data = build_seed_dataset()
+    user_count = seed_users(force_upsert=True)
     for v in data["volunteers"]:
         store.put_item({"PK": f"VOLUNTEER#{v['id']}", "SK": "META", "GSI1PK": "ENTITY#VOLUNTEER", "GSI1SK": v["id"], **v})
     for s in data["shelters"]:
@@ -1118,6 +1167,7 @@ def seed_database() -> dict[str, Any]:
         "shelters": len(data["shelters"]),
         "reports": len(data["reports"]),
         "historicalCases": len(data["cases"]),
+        "users": user_count,
     }
 
 
