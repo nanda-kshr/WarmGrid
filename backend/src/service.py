@@ -245,6 +245,16 @@ def create_report(payload: dict[str, Any], idempotency_key: str | None = None) -
 def list_reports() -> list[dict[str, Any]]:
     store = get_store()
     items = store.scan_prefix("REPORT#")
+    active_ids = {
+        r["id"]
+        for r in items
+        if r.get("status") == "RECEIVED" and not r.get("mergedInto")
+    }
+    for r in items:
+        if r.get("possibleDuplicates"):
+            r["possibleDuplicates"] = [
+                d for d in r["possibleDuplicates"] if d.get("id") in active_ids
+            ]
     items.sort(key=lambda x: (-float(x.get("priorityScore", 0)), x.get("createdAt", "")))
     return [_attach_photo_url(i) for i in items]
 
@@ -1076,6 +1086,7 @@ def get_dashboard(public_mode: bool = False) -> dict[str, Any]:
 
 def seed_database() -> dict[str, Any]:
     store = get_store()
+    store.clear_all()
     data = build_seed_dataset()
     for v in data["volunteers"]:
         store.put_item({"PK": f"VOLUNTEER#{v['id']}", "SK": "META", "GSI1PK": "ENTITY#VOLUNTEER", "GSI1SK": v["id"], **v})

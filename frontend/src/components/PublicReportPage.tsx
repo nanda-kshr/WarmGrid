@@ -265,7 +265,8 @@ export function PublicReportPage() {
                 setLat(28.613);
                 setLon(77.2296);
                 setLocationLabel('India Gate Footpath');
-                setExposureHours(4);
+                setPhone('+91-9871100199');
+                setExposureHours(8);
               }}
               className="text-xs text-cyan-400 hover:text-cyan-300 underline"
             >

@@ -160,6 +160,20 @@ class DynamoStore:
             items.extend(resp.get("Items", []))
         return [from_ddb(i) for i in items]
 
+    def clear_all(self) -> None:
+        items: list[dict[str, Any]] = []
+        resp = self.table.scan(ProjectionExpression="PK, SK")
+        items.extend(resp.get("Items", []))
+        while "LastEvaluatedKey" in resp:
+            resp = self.table.scan(
+                ProjectionExpression="PK, SK",
+                ExclusiveStartKey=resp["LastEvaluatedKey"],
+            )
+            items.extend(resp.get("Items", []))
+        with self.table.batch_writer() as batch:
+            for it in items:
+                batch.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+
     def query_gsi1(self, gsi1pk: str) -> list[dict[str, Any]]:
         cond = Key("GSI1PK").eq(gsi1pk)
         items: list[dict[str, Any]] = []
@@ -173,6 +187,20 @@ class DynamoStore:
             )
             items.extend(resp.get("Items", []))
         return [from_ddb(i) for i in items]
+
+    def clear_all(self) -> None:
+        items: list[dict[str, Any]] = []
+        resp = self.table.scan(ProjectionExpression="PK, SK")
+        items.extend(resp.get("Items", []))
+        while "LastEvaluatedKey" in resp:
+            resp = self.table.scan(
+                ProjectionExpression="PK, SK",
+                ExclusiveStartKey=resp["LastEvaluatedKey"],
+            )
+            items.extend(resp.get("Items", []))
+        with self.table.batch_writer() as batch:
+            for it in items:
+                batch.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
 
     def scan_prefix(self, pk_prefix: str, sk: str = "META") -> list[dict[str, Any]]:
         from boto3.dynamodb.conditions import Attr
@@ -188,6 +216,20 @@ class DynamoStore:
             )
             items.extend(resp.get("Items", []))
         return [from_ddb(i) for i in items]
+
+    def clear_all(self) -> None:
+        items: list[dict[str, Any]] = []
+        resp = self.table.scan(ProjectionExpression="PK, SK")
+        items.extend(resp.get("Items", []))
+        while "LastEvaluatedKey" in resp:
+            resp = self.table.scan(
+                ProjectionExpression="PK, SK",
+                ExclusiveStartKey=resp["LastEvaluatedKey"],
+            )
+            items.extend(resp.get("Items", []))
+        with self.table.batch_writer() as batch:
+            for it in items:
+                batch.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
 
 
 _STORE_SINGLETON = None

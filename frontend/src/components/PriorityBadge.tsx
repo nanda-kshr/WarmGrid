@@ -41,7 +41,7 @@ export function PriorityBadge({ band, score }: { band: PriorityBand; score?: num
         )}
       </svg>
       <span>{cfg.label}</span>
-      {typeof score === 'number' && <span className="opacity-80">({score.toFixed(0)})</span>}
+      {typeof score === 'number' && <span className="opacity-80">({score.toFixed(1)})</span>}
     </span>
   );
 }
