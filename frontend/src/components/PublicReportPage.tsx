@@ -232,29 +232,30 @@ export function PublicReportPage() {
     }
   };
 
-  // Full-screen confirmation screen
   if (createdReport) {
     return (
       <div className="max-w-xl mx-auto px-4 py-6">
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-6 text-center">
-          <div className="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 flex items-center justify-center mx-auto">
+        <div className="wr-card p-6 space-y-6 text-center">
+          <div className="w-12 h-12 rounded-xl bg-[#E0F2E4] border border-[#E7DFCF] text-[#15803D] flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-2xl font-bold text-white">{t.submittedTitle}</h1>
-            <p className="text-sm text-slate-400">{t.submittedSub}</p>
+            <h1 className="text-[28px] font-semibold text-[#2B2620] leading-tight">
+              {t.submittedTitle}
+            </h1>
+            <p className="text-[15px] text-[#7A7164]">{t.submittedSub}</p>
           </div>
 
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
-            <div className="text-2xl font-mono font-bold tracking-widest text-white">
+          <div className="bg-[#F3EDE0] border border-[#E7DFCF] rounded-xl p-4 space-y-3">
+            <div className="text-[28px] font-semibold text-[#2B2620] tabular-nums">
               {createdReport.trackingCode}
             </div>
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <PriorityBadge band={createdReport.priorityBand} score={createdReport.priorityScore} />
               <button
                 type="button"
                 onClick={copyTrackingCode}
-                className="min-h-[44px] px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-sm font-bold inline-flex items-center gap-2"
+                className="min-h-[44px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] text-[15px] font-semibold inline-flex items-center gap-2"
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? t.copied : t.copyCode}
@@ -262,9 +263,9 @@ export function PublicReportPage() {
             </div>
           </div>
 
-          <div className="text-left bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
-            <div className="text-sm text-slate-200">{createdReport.translatedText}</div>
-            <div className="text-sm text-slate-400">
+          <div className="text-left bg-[#FFFDF8] border border-[#E7DFCF] rounded-xl p-4 space-y-2">
+            <div className="text-[15px] text-[#2B2620]">{createdReport.translatedText}</div>
+            <div className="text-[13px] text-[#7A7164]">
               {createdReport.locationLabel} • {createdReport.translationSource}
             </div>
           </div>
@@ -278,7 +279,7 @@ export function PublicReportPage() {
               setPhotoFile(null);
               setStep(1);
             }}
-            className="w-full min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-slate-200"
+            className="w-full min-h-[44px] rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[15px] font-semibold text-[#2B2620]"
           >
             {t.submitAnother}
           </button>
@@ -292,13 +293,13 @@ export function PublicReportPage() {
       {/* Header row with Language toggle top-right & Track link */}
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-base sm:text-2xl font-bold text-white leading-snug">{t.title}</h1>
-          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-400">
+          <h1 className="text-[18px] font-semibold text-[#2B2620] leading-snug">{t.title}</h1>
+          <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#2B2620]">
             <span>{t.subtitle}</span>
             <button
               type="button"
               onClick={() => setShowTrackModal(true)}
-              className="min-h-[44px] inline-flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300 font-semibold underline"
+              className="min-h-[44px] inline-flex items-center gap-1.5 text-[#0F766E] hover:text-[#115E59] font-semibold underline"
             >
               <Search className="w-4 h-4" />
               {t.trackLink}
@@ -306,12 +307,12 @@ export function PublicReportPage() {
           </div>
         </div>
 
-        <div className="flex rounded-xl bg-slate-900 p-1 border border-slate-800 shrink-0">
+        <div className="flex rounded-xl bg-[#FFFDF8] p-1 border border-[#E7DFCF] shrink-0">
           <button
             type="button"
             onClick={() => setLang('en')}
-            className={`min-h-[44px] px-3 rounded-xl text-sm font-semibold ${
-              lang === 'en' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300'
+            className={`min-h-[44px] px-3 rounded-xl text-[13px] font-semibold ${
+              lang === 'en' ? 'bg-[#0F766E] text-[#FFFDF8]' : 'text-[#2B2620]'
             }`}
           >
             English
@@ -319,8 +320,8 @@ export function PublicReportPage() {
           <button
             type="button"
             onClick={() => setLang('hi')}
-            className={`min-h-[44px] px-3 rounded-xl text-sm font-semibold ${
-              lang === 'hi' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300'
+            className={`min-h-[44px] px-3 rounded-xl text-[13px] font-semibold ${
+              lang === 'hi' ? 'bg-[#0F766E] text-[#FFFDF8]' : 'text-[#2B2620]'
             }`}
           >
             हिन्दी
@@ -335,12 +336,12 @@ export function PublicReportPage() {
             key={n}
             type="button"
             onClick={() => setStep(n)}
-            className={`min-h-[44px] px-2 rounded-xl border text-sm font-semibold transition ${
+            className={`min-h-[44px] px-2 rounded-xl border text-[13px] font-semibold transition ${
               step === n
-                ? 'bg-cyan-500/15 border-cyan-400 text-cyan-300'
+                ? 'bg-[#D7EFEA] border-[#0F766E] text-[#0F766E]'
                 : step > n
-                  ? 'bg-slate-900 border-slate-700 text-slate-200'
-                  : 'bg-slate-950 border-slate-800 text-slate-500'
+                  ? 'bg-[#FFFDF8] border-[#E7DFCF] text-[#2B2620]'
+                  : 'bg-[#F3EDE0] border-[#E7DFCF] text-[#2B2620]'
             }`}
           >
             {t.stepLabels[idx]}
@@ -348,11 +349,11 @@ export function PublicReportPage() {
         ))}
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+      <form onSubmit={handleSubmit} className="wr-card p-4 space-y-4">
         {/* STEP 1: WHAT */}
         {step === 1 && (
           <div className="space-y-4">
-            <h2 className="text-base font-bold text-white">{t.whatTitle}</h2>
+            <h2 className="text-[18px] font-semibold text-[#2B2620]">{t.whatTitle}</h2>
             <div className="space-y-3">
               {(
                 [
@@ -365,14 +366,14 @@ export function PublicReportPage() {
                   key={val}
                   type="button"
                   onClick={() => setCategory(val)}
-                  className={`w-full min-h-[56px] px-4 rounded-xl border text-left text-base font-semibold flex items-center justify-between transition ${
+                  className={`w-full min-h-[56px] px-4 rounded-xl border text-left text-[15px] font-semibold flex items-center justify-between transition ${
                     category === val
-                      ? 'bg-cyan-500/15 border-cyan-400 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                      ? 'bg-[#D7EFEA] border-[#0F766E] text-[#0F766E]'
+                      : 'bg-[#FFFDF8] border-[#E7DFCF] text-[#2B2620] hover:bg-[#F3EDE0]'
                   }`}
                 >
                   <span>{label}</span>
-                  {category === val && <Check className="w-5 h-5 text-cyan-400" />}
+                  {category === val && <Check className="w-5 h-5 text-[#0F766E]" />}
                 </button>
               ))}
             </div>
@@ -390,7 +391,7 @@ export function PublicReportPage() {
                 setExposureHours(8);
                 setStep(3);
               }}
-              className="w-full min-h-[44px] text-sm text-cyan-400 hover:text-cyan-300 font-semibold underline text-left"
+              className="w-full min-h-[44px] text-[13px] text-[#0F766E] hover:text-[#115E59] font-semibold underline text-left"
             >
               {t.hindiSampleBtn}
             </button>
@@ -399,7 +400,7 @@ export function PublicReportPage() {
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="w-full min-h-[48px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-base"
+                className="w-full min-h-[48px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px]"
               >
                 {t.next}
               </button>
@@ -410,12 +411,12 @@ export function PublicReportPage() {
         {/* STEP 2: WHERE */}
         {step === 2 && (
           <div className="space-y-4">
-            <h2 className="text-base font-bold text-white">{t.whereTitle}</h2>
+            <h2 className="text-[18px] font-semibold text-[#2B2620]">{t.whereTitle}</h2>
 
             <button
               type="button"
               onClick={handleUseLocation}
-              className="w-full min-h-[48px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-base flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px] flex items-center justify-center gap-2"
             >
               <Navigation className="w-5 h-5" />
               {t.useGps}
@@ -431,10 +432,10 @@ export function PublicReportPage() {
                     setLon(lm.lon);
                     setLocationLabel(lm.label);
                   }}
-                  className={`min-h-[44px] px-3 rounded-xl border text-sm font-semibold ${
+                  className={`min-h-[44px] px-3 rounded-xl border text-[13px] font-semibold ${
                     locationLabel === lm.label
-                      ? 'border-cyan-400 bg-cyan-500/15 text-cyan-300'
-                      : 'border-slate-800 bg-slate-950 text-slate-300'
+                      ? 'border-[#0F766E] bg-[#D7EFEA] text-[#0F766E]'
+                      : 'border-[#E7DFCF] bg-[#FFFDF8] text-[#2B2620]'
                   }`}
                 >
                   {lm.label}
@@ -442,17 +443,17 @@ export function PublicReportPage() {
               ))}
             </div>
 
-            <div className="rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-between gap-2 text-sm">
+            <div className="rounded-xl bg-[#F3EDE0] border border-[#E7DFCF] p-3 flex items-center justify-between gap-2 text-[13px]">
               <div className="flex items-center gap-2 min-w-0">
-                <MapPin className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span className="truncate text-slate-200">
+                <MapPin className="w-4 h-4 text-[#0F766E] shrink-0" />
+                <span className="truncate text-[#2B2620] tabular-nums">
                   {locationLabel} ({lat.toFixed(4)}, {lon.toFixed(4)})
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowMap((v) => !v)}
-                className="min-h-[44px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-sm text-cyan-300 font-semibold shrink-0 inline-flex items-center gap-1"
+                className="min-h-[44px] px-3 rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] text-[13px] text-[#0F766E] font-semibold shrink-0 inline-flex items-center gap-1"
               >
                 {t.mapToggle}
                 {showMap ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -478,14 +479,14 @@ export function PublicReportPage() {
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="min-h-[48px] px-5 rounded-xl bg-slate-800 border border-slate-700 text-sm font-semibold text-slate-200"
+                className="min-h-[48px] px-5 rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] text-[15px] font-semibold text-[#2B2620]"
               >
                 {t.back}
               </button>
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="flex-1 min-h-[48px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/60 text-white font-bold text-base"
+                className="flex-1 min-h-[48px] rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px]"
               >
                 {t.next}
               </button>
@@ -496,10 +497,13 @@ export function PublicReportPage() {
         {/* STEP 3: DETAILS */}
         {step === 3 && (
           <div className="space-y-4">
-            <h2 className="text-base font-bold text-white">{t.detailsTitle}</h2>
+            <h2 className="text-[18px] font-semibold text-[#2B2620]">{t.detailsTitle}</h2>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-200 mb-2" htmlFor="report-desc">
+              <label
+                className="block text-[15px] font-semibold text-[#2B2620] mb-2"
+                htmlFor="report-desc"
+              >
                 {t.descLabel}
               </label>
               <textarea
@@ -509,19 +513,22 @@ export function PublicReportPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={t.descPlaceholder}
-                className="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                className="w-full rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] p-3 text-[15px] text-[#2B2620] placeholder:text-[#7A7164] focus:outline-none focus:border-[#0F766E]"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-200 mb-2" htmlFor="exposure-hrs">
+              <label
+                className="block text-[15px] font-semibold text-[#2B2620] mb-2"
+                htmlFor="exposure-hrs"
+              >
                 {t.exposureLabel}
               </label>
               <select
                 id="exposure-hrs"
                 value={exposureHours}
                 onChange={(e) => setExposureHours(Number(e.target.value))}
-                className="w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 text-[15px] text-[#2B2620]"
               >
                 <option value={0.5}>Just noticed (&lt; 1 hour)</option>
                 <option value={2}>~2 hours</option>
@@ -530,47 +537,46 @@ export function PublicReportPage() {
               </select>
             </div>
 
-            {/* Collapsed Add more (photo, phone) */}
-            <div className="border border-slate-800 rounded-xl bg-slate-950">
+            <div className="border border-[#E7DFCF] rounded-xl bg-[#FFFDF8]">
               <button
                 type="button"
                 onClick={() => setShowAddMore((v) => !v)}
-                className="w-full min-h-[44px] px-3 flex items-center justify-between text-sm font-semibold text-slate-200"
+                className="w-full min-h-[44px] px-3 flex items-center justify-between text-[15px] font-semibold text-[#2B2620]"
               >
                 <span>{t.addMore}</span>
                 {showAddMore ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
               {showAddMore && (
-                <div className="p-3 pt-0 space-y-3 border-t border-slate-800">
+                <div className="p-3 pt-2 space-y-3 border-t border-[#E7DFCF]">
                   <div>
                     <label
-                      className="block text-sm font-semibold text-slate-300 mb-1"
+                      className="block text-[13px] font-semibold text-[#7A7164] mb-1"
                       htmlFor="reporter-phone"
                     >
                       {t.phoneLabel}
                     </label>
                     <div className="relative">
-                      <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
+                      <Phone className="w-4 h-4 text-[#7A7164] absolute left-3 top-3.5" />
                       <input
                         id="reporter-phone"
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+91-98XXXXXXXX"
-                        className="w-full min-h-[44px] rounded-xl bg-slate-900 border border-slate-700 pl-9 pr-3 text-sm text-white"
+                        className="w-full min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] pl-9 pr-3 text-[15px] text-[#2B2620]"
                       />
                     </div>
                   </div>
                   <div>
                     <label
-                      className="block text-sm font-semibold text-slate-300 mb-1"
+                      className="block text-[13px] font-semibold text-[#7A7164] mb-1"
                       htmlFor="photo-input"
                     >
                       {t.photoLabel}
                     </label>
-                    <label className="flex items-center gap-3 min-h-[44px] px-3 rounded-xl bg-slate-900 border border-dashed border-slate-700 cursor-pointer">
-                      <Camera className="w-4 h-4 text-cyan-400" />
-                      <span className="text-sm text-slate-300 truncate">
+                    <label className="flex items-center gap-3 min-h-[44px] px-3 rounded-xl bg-[#FAF6EE] border border-dashed border-[#A8A092] cursor-pointer">
+                      <Camera className="w-4 h-4 text-[#0F766E]" />
+                      <span className="text-[13px] text-[#2B2620] truncate">
                         {photoFile ? photoFile.name : 'Tap to attach photo'}
                       </span>
                       <input
@@ -587,7 +593,7 @@ export function PublicReportPage() {
             </div>
 
             {error && (
-              <div className="rounded-xl bg-slate-950 border border-cyan-500/60 p-3 text-sm text-cyan-200">
+              <div className="rounded-xl bg-[#FBE4E0] border border-[#B42318] p-3 text-[13px] text-[#B42318] font-medium">
                 {error}
               </div>
             )}
@@ -596,14 +602,14 @@ export function PublicReportPage() {
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="min-h-[48px] px-5 rounded-xl bg-slate-800 border border-slate-700 text-sm font-semibold text-slate-200"
+                className="min-h-[48px] px-5 rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] text-[15px] font-semibold text-[#2B2620]"
               >
                 {t.back}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 min-h-[48px] rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-bold text-base flex items-center justify-center gap-2"
+                className="flex-1 min-h-[48px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-[#FFFDF8] font-semibold text-[15px] flex items-center justify-center gap-2"
               >
                 <Send className="w-5 h-5" />
                 {submitting ? t.submitting : t.submit}
@@ -613,12 +619,12 @@ export function PublicReportPage() {
         )}
 
         {/* Phone sticky bottom action bar */}
-        <div className="sm:hidden fixed bottom-0 inset-x-0 z-20 bg-slate-950/95 backdrop-blur border-t border-slate-800 p-3 flex gap-2">
+        <div className="sm:hidden fixed bottom-0 inset-x-0 z-20 bg-[#FAF6EE] border-t border-[#E7DFCF] p-3 flex gap-2">
           {step > 1 && (
             <button
               type="button"
               onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-              className="min-h-[48px] px-4 rounded-xl bg-slate-800 border border-slate-700 text-sm font-semibold text-slate-200"
+              className="min-h-[48px] px-4 rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] text-[15px] font-semibold text-[#2B2620]"
             >
               {t.back}
             </button>
@@ -627,7 +633,7 @@ export function PublicReportPage() {
             <button
               type="button"
               onClick={() => setStep(2)}
-              className="flex-1 min-h-[48px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-base"
+              className="flex-1 min-h-[48px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px]"
             >
               {t.next}
             </button>
@@ -636,7 +642,7 @@ export function PublicReportPage() {
             <button
               type="button"
               onClick={() => setStep(3)}
-              className="flex-1 min-h-[48px] rounded-xl bg-slate-800 border border-cyan-500/60 text-white font-bold text-base"
+              className="flex-1 min-h-[48px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px]"
             >
               {t.next}
             </button>
@@ -645,7 +651,7 @@ export function PublicReportPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="flex-1 min-h-[48px] rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-bold text-base flex items-center justify-center gap-2"
+              className="flex-1 min-h-[48px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-[#FFFDF8] font-semibold text-[15px] flex items-center justify-center gap-2"
             >
               <Send className="w-5 h-5" />
               {submitting ? t.submitting : t.submit}
@@ -656,15 +662,15 @@ export function PublicReportPage() {
 
       {/* Track Report Modal */}
       {showTrackModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#2B2620]/40 flex items-end sm:items-center justify-center p-4">
+          <div className="w-full max-w-md wr-card p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-white">{t.trackTitle}</h2>
+              <h2 className="text-[18px] font-semibold text-[#2B2620]">{t.trackTitle}</h2>
               <button
                 type="button"
                 aria-label="Close track modal"
                 onClick={() => setShowTrackModal(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-slate-800 text-slate-200"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -674,27 +680,27 @@ export function PublicReportPage() {
                 value={trackCodeInput}
                 onChange={(e) => setTrackCodeInput(e.target.value)}
                 placeholder={t.trackPlaceholder}
-                className="flex-1 min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 text-[15px] text-[#2B2620]"
               />
               <button
                 type="submit"
-                className="min-h-[44px] px-4 rounded-xl bg-cyan-500 text-slate-950 text-sm font-bold"
+                className="min-h-[44px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] text-[15px] font-semibold"
               >
                 {t.trackBtn}
               </button>
             </form>
-            {trackError && <p className="text-sm text-slate-300">{trackError}</p>}
+            {trackError && <p className="text-[13px] text-[#B42318]">{trackError}</p>}
             {tracked && (
-              <div className="rounded-xl bg-slate-950 border border-slate-800 p-3 text-sm space-y-1.5">
+              <div className="rounded-xl bg-[#F3EDE0] border border-[#E7DFCF] p-3 text-[13px] space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-white">
+                  <span className="font-semibold text-[#2B2620] tabular-nums">
                     {String(tracked.trackingCode)}
                   </span>
-                  <span className="px-2 py-0.5 rounded-xl bg-cyan-950 text-cyan-300 text-sm font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-xl bg-[#D7EFEA] text-[#0F766E] text-[13px] font-semibold">
                     {String(tracked.status)}
                   </span>
                 </div>
-                <p className="text-slate-300">{String(tracked.translatedText || '')}</p>
+                <p className="text-[#2B2620] text-[15px]">{String(tracked.translatedText || '')}</p>
               </div>
             )}
           </div>

@@ -58,10 +58,10 @@ export function LiveMapView({
             key={label}
             type="button"
             onClick={toggle}
-            className={`pointer-events-auto min-h-[44px] px-3.5 rounded-xl border text-sm font-semibold shadow-lg transition ${
+            className={`pointer-events-auto min-h-[44px] px-4 rounded-xl border text-[13px] font-semibold shadow-sm transition ${
               active
-                ? 'bg-cyan-500 border-cyan-400 text-slate-950'
-                : 'bg-slate-900/95 border-slate-700 text-slate-300'
+                ? 'bg-[#0F766E] border-[#0F766E] text-[#FFFDF8]'
+                : 'bg-[#FFFDF8] border-[#E7DFCF] text-[#2B2620]'
             }`}
           >
             {label}
@@ -74,19 +74,20 @@ export function LiveMapView({
         type="button"
         aria-label="Map legend"
         onClick={() => setShowLegend((v) => !v)}
-        className="absolute top-3 right-3 z-[400] min-h-[44px] min-w-[44px] rounded-xl bg-slate-900/95 border border-slate-700 text-slate-100 flex items-center justify-center shadow-lg"
+        className="absolute top-3 right-3 z-[400] min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] text-[#2B2620] flex items-center justify-center shadow-sm"
       >
         <HelpCircle className="w-5 h-5" />
       </button>
 
       {showLegend && (
-        <div className="absolute top-16 right-3 z-[400] w-64 bg-slate-900/95 border border-slate-700 rounded-xl p-3 space-y-2 shadow-xl">
+        <div className="absolute top-16 right-3 z-[400] w-64 wr-card p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-bold text-white">Legend</span>
+            <span className="text-[15px] font-semibold text-[#2B2620]">Legend</span>
             <button
               type="button"
+              aria-label="Close legend"
               onClick={() => setShowLegend(false)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#7A7164]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -97,14 +98,16 @@ export function LiveMapView({
             <PriorityBadge band="P2" />
             <PriorityBadge band="P3" />
           </div>
-          <div className="text-sm text-slate-300">V: Volunteer (dimmed if &gt;5m stale)</div>
-          <div className="text-sm text-slate-300">SHL / ANIM: Shelter free / cap</div>
+          <div className="text-[13px] text-[#2B2620]">
+            V: Volunteer (dashed #A8A092 if &gt;5m stale)
+          </div>
+          <div className="text-[13px] text-[#2B2620]">SHL / ANIM: Shelter free / capacity</div>
         </div>
       )}
 
       {/* Marker Tap -> Bottom Sheet (phone) / Side Card (desktop) with ONE Action */}
       {selected && (
-        <div className="fixed md:absolute bottom-16 md:bottom-4 left-3 right-3 md:left-auto md:right-4 md:w-80 z-[450] bg-slate-900 border border-slate-700 rounded-xl p-4 shadow-2xl space-y-3">
+        <div className="fixed md:absolute bottom-16 md:bottom-4 left-3 right-3 md:left-auto md:right-4 md:w-80 z-[450] wr-card p-4 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               {selected.kind === 'RECORD' && (
@@ -114,25 +117,29 @@ export function LiveMapView({
                       band={selected.item.priorityBand}
                       score={selected.item.priorityScore}
                     />
-                    <span className="text-sm font-mono text-slate-400">
+                    <span className="text-[13px] text-[#7A7164] tabular-nums">
                       {selected.item.trackingCode}
                     </span>
                   </div>
-                  <p className="text-sm text-white">{selected.item.translatedText}</p>
+                  <p className="text-[15px] text-[#2B2620]">{selected.item.translatedText}</p>
                 </div>
               )}
               {selected.kind === 'VOLUNTEER' && (
                 <div className="space-y-1">
-                  <div className="text-base font-bold text-white">{selected.item.name}</div>
-                  <div className="text-sm text-slate-300">
+                  <div className="text-[18px] font-semibold text-[#2B2620]">
+                    {selected.item.name}
+                  </div>
+                  <div className="text-[13px] text-[#7A7164]">
                     {selected.item.status} • {selected.item.skills.join(', ')}
                   </div>
                 </div>
               )}
               {selected.kind === 'SHELTER' && (
                 <div className="space-y-1">
-                  <div className="text-base font-bold text-white">{selected.item.name}</div>
-                  <div className="text-sm text-slate-300">
+                  <div className="text-[18px] font-semibold text-[#2B2620]">
+                    {selected.item.name}
+                  </div>
+                  <div className="text-[13px] text-[#7A7164] tabular-nums">
                     {selected.item.shelterType === 'ANIMAL'
                       ? `${selected.item.animalFree}/${selected.item.animalCapacity} kennels free`
                       : `${selected.item.humanFree}/${selected.item.humanCapacity} beds free`}
@@ -144,7 +151,7 @@ export function LiveMapView({
               type="button"
               aria-label="Close map card"
               onClick={() => setSelected(null)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-slate-800 text-slate-300 shrink-0"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -158,7 +165,7 @@ export function LiveMapView({
                   ? onOpenReport(selected.item.id)
                   : onOpenCase(selected.item.id)
               }
-              className="w-full min-h-[44px] rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm"
+              className="w-full min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px]"
             >
               {selected.item.entityType === 'REPORT' ? 'Open in Reports' : 'Open Case'}
             </button>
@@ -167,7 +174,7 @@ export function LiveMapView({
             <button
               type="button"
               onClick={() => onOpenVolunteer(selected.item.id)}
-              className="w-full min-h-[44px] rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm"
+              className="w-full min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px]"
             >
               Open Volunteer View
             </button>
@@ -176,7 +183,7 @@ export function LiveMapView({
             <button
               type="button"
               onClick={onOpenShelters}
-              className="w-full min-h-[44px] rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm"
+              className="w-full min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px]"
             >
               Open Shelters
             </button>

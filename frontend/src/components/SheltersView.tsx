@@ -30,7 +30,7 @@ export function SheltersView({
   return (
     <div className="space-y-4">
       {/* Segmented Control: Human | Animal | Supplies */}
-      <div className="grid grid-cols-3 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800 max-w-md">
+      <div className="grid grid-cols-3 gap-2 bg-[#F3EDE0] p-1 rounded-xl border border-[#E7DFCF] max-w-md">
         {(
           [
             ['HUMAN', 'Human'],
@@ -42,8 +42,8 @@ export function SheltersView({
             key={val}
             type="button"
             onClick={() => setSegment(val)}
-            className={`min-h-[44px] rounded-xl text-sm font-semibold transition ${
-              segment === val ? 'bg-cyan-500 text-slate-950' : 'text-slate-300'
+            className={`min-h-[44px] rounded-xl text-[13px] font-semibold transition ${
+              segment === val ? 'bg-[#0F766E] text-[#FFFDF8]' : 'text-[#2B2620]'
             }`}
           >
             {label}
@@ -61,75 +61,76 @@ export function SheltersView({
             const res = isAnimal ? s.animalReserved : s.humanReserved;
             const free = isAnimal ? s.animalFree : s.humanFree;
             const usedPct = cap > 0 ? Math.min(100, Math.round(((occ + res) / cap) * 100)) : 0;
+            const barColor =
+              usedPct > 90 ? '#DC2626' : usedPct > 70 ? '#CA8A04' : '#0F766E';
             const isOpen = expandedId === s.id;
 
             return (
-              <div
-                key={s.id}
-                className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3"
-              >
+              <div key={s.id} className="wr-card p-4 space-y-3">
                 <button
                   type="button"
                   onClick={() => setExpandedId(isOpen ? null : s.id)}
                   className="w-full min-h-[44px] text-left flex items-start justify-between gap-2"
                 >
                   <div className="space-y-1 min-w-0">
-                    <div className="text-base font-bold text-white truncate">{s.name}</div>
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="text-cyan-400 font-semibold">
+                    <div className="text-[18px] font-semibold text-[#2B2620] truncate">
+                      {s.name}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                      <span className="text-[#0F766E] font-semibold tabular-nums">
                         {free} free / {cap}
                       </span>
                       {s.isStale && (
-                        <span className="px-2 py-0.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-semibold">
+                        <span className="px-2 py-0.5 rounded-xl bg-[#F3EDE0] border border-dashed border-[#A8A092] text-[#2B2620] font-semibold">
                           STALE
                         </span>
                       )}
                       {s.lowStock && (
-                        <span className="px-2 py-0.5 rounded-xl bg-slate-800 border border-cyan-500/50 text-cyan-300 font-semibold">
+                        <span className="px-2 py-0.5 rounded-xl bg-[#FCE9D4] border border-[#F0C896] text-[#7C3A06] font-semibold">
                           LOW
                         </span>
                       )}
                     </div>
                   </div>
                   {isOpen ? (
-                    <ChevronUp className="w-5 h-5 text-slate-400 shrink-0" />
+                    <ChevronUp className="w-5 h-5 text-[#7A7164] shrink-0" />
                   ) : (
-                    <ChevronDown className="w-5 h-5 text-slate-400 shrink-0" />
+                    <ChevronDown className="w-5 h-5 text-[#7A7164] shrink-0" />
                   )}
                 </button>
 
-                {/* Occupancy Bar */}
-                <div className="h-2.5 w-full rounded-xl bg-slate-950 overflow-hidden border border-slate-800">
+                {/* Occupancy Bar (teal, amber >70%, red >90%) */}
+                <div className="h-2.5 w-full rounded-xl bg-[#F3EDE0] overflow-hidden border border-[#E7DFCF]">
                   <div
-                    className="h-full bg-cyan-500 transition-all"
-                    style={{ width: `${usedPct}%` }}
+                    className="h-full transition-all"
+                    style={{ width: `${usedPct}%`, backgroundColor: barColor }}
                   />
                 </div>
 
                 {isOpen && (
-                  <div className="pt-2 border-t border-slate-800 space-y-3">
+                  <div className="pt-2 border-t border-[#E7DFCF] space-y-3">
                     <div className="flex flex-wrap gap-1.5">
                       {s.facilities.map((f) => (
                         <span
                           key={f}
-                          className="px-2.5 py-1 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-300"
+                          className="px-2.5 py-1 rounded-xl bg-[#F3EDE0] border border-[#E7DFCF] text-[13px] text-[#2B2620]"
                         >
                           {f}
                         </span>
                       ))}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-sm">
-                      <span className="text-slate-300">
-                        Occupied: <strong className="text-white">{occ}</strong> • Reserved:{' '}
-                        <strong className="text-white">{res}</strong>
+                    <div className="flex items-center justify-between gap-2 text-[13px]">
+                      <span className="text-[#7A7164] tabular-nums">
+                        Occupied: <strong className="text-[#2B2620] font-semibold">{occ}</strong> •
+                        Reserved: <strong className="text-[#2B2620] font-semibold">{res}</strong>
                       </span>
                       <div className="flex gap-2">
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => onAdjustOccupancy(s.id, segment, -1)}
-                          className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 border border-slate-700 font-bold text-white"
+                          className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] font-semibold text-[#2B2620]"
                         >
                           -
                         </button>
@@ -137,7 +138,7 @@ export function SheltersView({
                           type="button"
                           disabled={busy}
                           onClick={() => onAdjustOccupancy(s.id, segment, 1)}
-                          className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 border border-slate-700 font-bold text-white"
+                          className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] font-semibold text-[#2B2620]"
                         >
                           +
                         </button>
@@ -148,7 +149,7 @@ export function SheltersView({
                       type="button"
                       disabled={busy || free <= 0}
                       onClick={() => onReserveBed(s.id, segment)}
-                      className="w-full min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-slate-950 font-bold text-sm"
+                      className="w-full min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-40 text-[#FFFDF8] font-semibold text-[15px]"
                     >
                       Reserve bed (45m)
                     </button>
@@ -160,17 +161,21 @@ export function SheltersView({
         </div>
       )}
 
-      {/* SUPPLIES TAB: Two Big Counters */}
+      {/* SUPPLIES TAB */}
       {segment === 'SUPPLIES' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-              <div className="text-sm text-slate-400">Blankets in Stock</div>
-              <div className="text-2xl font-bold text-cyan-400 mt-1">{totalBlankets}</div>
+            <div className="wr-card p-4">
+              <div className="text-[13px] text-[#7A7164]">Blankets in Stock</div>
+              <div className="text-[28px] font-semibold text-[#0F766E] mt-1 tabular-nums leading-tight">
+                {totalBlankets}
+              </div>
             </div>
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-              <div className="text-sm text-slate-400">Food Packets</div>
-              <div className="text-2xl font-bold text-white mt-1">{totalFood}</div>
+            <div className="wr-card p-4">
+              <div className="text-[13px] text-[#7A7164]">Food Packets</div>
+              <div className="text-[28px] font-semibold text-[#2B2620] mt-1 tabular-nums leading-tight">
+                {totalFood}
+              </div>
             </div>
           </div>
 
@@ -178,21 +183,27 @@ export function SheltersView({
             {shelters.map((s) => (
               <div
                 key={s.id}
-                className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+                className="wr-card p-3 flex flex-wrap items-center justify-between gap-3 text-[13px]"
               >
                 <div className="min-w-0">
-                  <div className="font-semibold text-white truncate">{s.name}</div>
-                  {s.lowStock && <span className="text-cyan-300 font-semibold">LOW STOCK</span>}
+                  <div className="font-semibold text-[#2B2620] text-[15px] truncate">{s.name}</div>
+                  {s.lowStock && (
+                    <span className="text-[#7C3A06] bg-[#FCE9D4] px-2 py-0.5 rounded-xl font-semibold">
+                      LOW STOCK
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-slate-400">Blankets:</span>
-                    <strong className="text-white w-7 text-center">{s.inventory.BLANKET}</strong>
+                    <span className="text-[#7A7164]">Blankets:</span>
+                    <strong className="text-[#2B2620] font-semibold w-7 text-center tabular-nums">
+                      {s.inventory.BLANKET}
+                    </strong>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => onAdjustInventory(s.id, -1, 0)}
-                      className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 border border-slate-700 font-bold"
+                      className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] font-semibold text-[#2B2620]"
                     >
                       -1
                     </button>
@@ -200,21 +211,21 @@ export function SheltersView({
                       type="button"
                       disabled={busy}
                       onClick={() => onAdjustInventory(s.id, 5, 0)}
-                      className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 border border-slate-700 font-bold"
+                      className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] font-semibold text-[#2B2620]"
                     >
                       +5
                     </button>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-slate-400">Food:</span>
-                    <strong className="text-white w-7 text-center">
+                    <span className="text-[#7A7164]">Food:</span>
+                    <strong className="text-[#2B2620] font-semibold w-7 text-center tabular-nums">
                       {s.inventory.FOOD_PACKET}
                     </strong>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => onAdjustInventory(s.id, 0, -1)}
-                      className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 border border-slate-700 font-bold"
+                      className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] font-semibold text-[#2B2620]"
                     >
                       -1
                     </button>
@@ -222,7 +233,7 @@ export function SheltersView({
                       type="button"
                       disabled={busy}
                       onClick={() => onAdjustInventory(s.id, 0, 5)}
-                      className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 border border-slate-700 font-bold"
+                      className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] font-semibold text-[#2B2620]"
                     >
                       +5
                     </button>

@@ -41,24 +41,24 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#FAF6EE] text-[#2B2620]">
       {route.view === 'console' ? (
         <div className="flex-1">
           <CoordinatorConsole onNavigateRoute={navigate} />
         </div>
       ) : (
         <>
-          <header className="sticky top-0 z-30 h-14 border-b border-slate-800 bg-slate-950/95 backdrop-blur px-4 flex items-center justify-between gap-2">
+          <header className="sticky top-0 z-30 h-14 border-b border-[#E7DFCF] bg-[#FFFDF8] px-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
+              <div className="w-9 h-9 rounded-xl bg-[#D7EFEA] border border-[#0F766E] flex items-center justify-center text-[#0F766E]">
                 <Snowflake className="w-5 h-5" />
               </div>
-              <span className="text-base font-bold text-white">WinterRescue</span>
+              <span className="text-[18px] font-semibold text-[#2B2620]">WinterRescue</span>
             </div>
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="min-h-[44px] px-3 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-cyan-400 inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-3 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[13px] font-semibold text-[#0F766E] inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-4 h-4" />
               Console
@@ -73,7 +73,7 @@ export function App() {
         </>
       )}
 
-      <footer className="hidden md:block border-t border-slate-800/80 bg-slate-950 py-3 px-4 text-center text-sm text-slate-500">
+      <footer className="hidden md:block border-t border-[#E7DFCF] bg-[#FFFDF8] py-3 px-4 text-center text-[13px] text-[#7A7164]">
         Simulated Delhi NCR data • Designed for India DPDP Act alignment • Built on AWS Serverless
       </footer>
     </div>

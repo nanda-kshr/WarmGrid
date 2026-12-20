@@ -25,32 +25,32 @@ export function CommandCentreView({
         <button
           type="button"
           onClick={() => onNavigateTab('reports')}
-          className="min-h-[88px] text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-4 transition"
+          className="min-h-[88px] text-left wr-card hover:bg-[#F3EDE0] p-4 transition"
         >
-          <div className="text-sm text-slate-400">Pending Reports</div>
-          <div className="text-2xl font-bold text-white mt-1">{kpis.pendingReports}</div>
+          <div className="text-[13px] text-[#7A7164]">Pending Reports</div>
+          <div className="text-[28px] font-semibold text-[#2B2620] mt-1 tabular-nums leading-tight">
+            {kpis.pendingReports}
+          </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateTab('cases')}
-          className="min-h-[88px] text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-4 transition"
+          className="min-h-[88px] text-left wr-card hover:bg-[#F3EDE0] p-4 transition"
         >
-          <div className="text-sm text-slate-400">Active Cases</div>
-          <div className="text-2xl font-bold text-cyan-400 mt-1">{kpis.activeCases}</div>
+          <div className="text-[13px] text-[#7A7164]">Active Cases</div>
+          <div className="text-[28px] font-semibold text-[#0F766E] mt-1 tabular-nums leading-tight">
+            {kpis.activeCases}
+          </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateTab('cases')}
-          className="min-h-[88px] text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-4 transition"
+          className="min-h-[88px] text-left wr-card hover:bg-[#F3EDE0] p-4 transition"
         >
-          <div className="text-sm text-slate-400">SLA Breaches</div>
-          <div
-            className={`text-2xl font-bold mt-1 ${
-              kpis.slaBreaches > 0 ? 'text-cyan-300' : 'text-white'
-            }`}
-          >
+          <div className="text-[13px] text-[#7A7164]">SLA Breaches</div>
+          <div className="text-[28px] font-semibold text-[#2B2620] mt-1 tabular-nums leading-tight">
             {kpis.slaBreaches}
           </div>
         </button>
@@ -61,50 +61,48 @@ export function CommandCentreView({
         <button
           type="button"
           onClick={() => onNavigateTab('map')}
-          className="min-h-[44px] px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sm font-semibold text-slate-200"
+          className="min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[13px] font-semibold text-[#2B2620] tabular-nums"
         >
           Volunteers free:{' '}
-          <span className="text-cyan-400">
+          <span className="text-[#0F766E]">
             {kpis.freeVolunteers}/{kpis.totalVolunteers}
           </span>
         </button>
         <button
           type="button"
           onClick={() => onNavigateTab('shelters')}
-          className="min-h-[44px] px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sm font-semibold text-slate-200"
+          className="min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[13px] font-semibold text-[#2B2620] tabular-nums"
         >
           Beds H/A:{' '}
-          <span className="text-cyan-400">
+          <span className="text-[#0F766E]">
             {kpis.freeHumanBeds}H / {kpis.freeAnimalBeds}A
           </span>
         </button>
         <button
           type="button"
           onClick={() => onNavigateTab('shelters')}
-          className="min-h-[44px] px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sm font-semibold text-slate-200"
+          className="min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[13px] font-semibold text-[#2B2620] tabular-nums"
         >
-          Blankets: <span className="text-cyan-400">{kpis.blanketsInStock}</span>
+          Blankets: <span className="text-[#0F766E]">{kpis.blanketsInStock}</span>
         </button>
       </div>
 
       {/* Needs Attention (capped at 5) + Desktop (>=1200px) Map Preview */}
       <div className="grid grid-cols-1 min-[1200px]:grid-cols-12 gap-4">
-        <div className="min-[1200px]:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="min-[1200px]:col-span-7 wr-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-white">Needs attention</h2>
+            <h2 className="text-[18px] font-semibold text-[#2B2620]">Needs attention</h2>
             <button
               type="button"
-              onClick={() =>
-                onNavigateTab(kpis.pendingReports > 0 ? 'reports' : 'cases')
-              }
-              className="min-h-[44px] px-3 rounded-xl text-sm font-semibold text-cyan-400 hover:text-cyan-300"
+              onClick={() => onNavigateTab(kpis.pendingReports > 0 ? 'reports' : 'cases')}
+              className="min-h-[44px] px-3 rounded-xl text-[13px] font-semibold text-[#0F766E] hover:text-[#115E59] tabular-nums"
             >
               View all ({data.needsAttention.length})
             </button>
           </div>
 
           {topFive.length === 0 ? (
-            <p className="text-sm text-slate-400 py-6 text-center">
+            <p className="text-[15px] text-[#7A7164] py-6 text-center">
               All clear. Use the Demo menu (...) to seed or inject reports.
             </p>
           ) : (
@@ -118,17 +116,21 @@ export function CommandCentreView({
                       ? onOpenReport(item.id)
                       : onOpenCase(item.id)
                   }
-                  className="w-full min-h-[56px] text-left rounded-xl bg-slate-950 hover:bg-slate-800/70 border border-slate-800 p-3 flex items-center justify-between gap-3 transition"
+                  className="w-full min-h-[56px] text-left rounded-xl bg-[#FAF6EE] hover:bg-[#F3EDE0] border border-[#E7DFCF] p-3 flex items-center justify-between gap-3 transition"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <PriorityBadge band={item.priorityBand} score={item.priorityScore} />
-                      <span className="text-sm font-mono text-slate-400">{item.trackingCode}</span>
-                      <span className="text-sm text-cyan-300 font-semibold">{item.status}</span>
+                      <span className="text-[13px] text-[#2B2620] tabular-nums">
+                        {item.trackingCode}
+                      </span>
+                      <span className="text-[13px] text-[#0F766E] font-semibold">
+                        {item.status}
+                      </span>
                     </div>
-                    <p className="text-sm text-slate-100 truncate">{item.translatedText}</p>
+                    <p className="text-[15px] text-[#2B2620] truncate">{item.translatedText}</p>
                   </div>
-                  <span className="text-sm font-semibold text-cyan-400 shrink-0">&rarr;</span>
+                  <span className="text-[15px] font-semibold text-[#0F766E] shrink-0">&rarr;</span>
                 </button>
               ))}
             </div>
@@ -136,13 +138,13 @@ export function CommandCentreView({
         </div>
 
         {/* Map preview ONLY on >=1200px */}
-        <div className="hidden min-[1200px]:block min-[1200px]:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="hidden min-[1200px]:block min-[1200px]:col-span-5 wr-card p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-white">Delhi NCR Map</h2>
+            <h2 className="text-[18px] font-semibold text-[#2B2620]">Delhi NCR Map</h2>
             <button
               type="button"
               onClick={() => onNavigateTab('map')}
-              className="min-h-[44px] px-3 text-sm font-semibold text-cyan-400"
+              className="min-h-[44px] px-3 text-[13px] font-semibold text-[#0F766E]"
             >
               Expand &rarr;
             </button>

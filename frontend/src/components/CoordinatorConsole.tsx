@@ -168,7 +168,7 @@ export function CoordinatorConsole({
 
   if (!data) {
     return (
-      <div className="p-6 text-center text-sm text-slate-400">
+      <div className="p-6 text-center text-[15px] text-[#7A7164]">
         Connecting to WinterRescue Ops API...
       </div>
     );
@@ -186,21 +186,21 @@ export function CoordinatorConsole({
   const offeredCase = activeCases.find((c) => c.status === 'OFFERED');
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#FAF6EE] text-[#2B2620]">
       {/* Compact Global Top Bar: Logo + Alert Chip + "..." Demo Menu */}
-      <header className="sticky top-0 z-30 h-14 border-b border-slate-800 bg-slate-950/95 backdrop-blur px-3 sm:px-4 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 h-14 border-b border-[#E7DFCF] bg-[#FFFDF8] px-3 sm:px-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#D7EFEA] border border-[#0F766E] flex items-center justify-center text-[#0F766E] shrink-0">
             <Snowflake className="w-5 h-5" />
           </div>
-          <span className="text-base font-bold text-white truncate">WinterRescue</span>
+          <span className="text-[18px] font-semibold text-[#2B2620] truncate">WinterRescue</span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setShowAlertSheet(true)}
-            className="min-h-[44px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm font-semibold text-cyan-300 inline-flex items-center gap-1.5"
+            className="min-h-[44px] px-3 rounded-xl bg-[#FCE9D4] hover:bg-[#F8DFC0] border border-[#F0C896] text-[13px] font-semibold text-[#7C3A06] inline-flex items-center gap-1.5"
           >
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>Alert: {weather.alertMode}</span>
@@ -210,7 +210,7 @@ export function CoordinatorConsole({
             type="button"
             aria-label="Demo and navigation menu"
             onClick={() => setShowDemoMenu(true)}
-            className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] inline-flex items-center justify-center"
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>
@@ -221,7 +221,7 @@ export function CoordinatorConsole({
       <div className="flex-1 flex">
         <aside
           aria-label="Primary rail navigation"
-          className="hidden md:flex flex-col w-16 shrink-0 border-r border-slate-800 bg-slate-950 py-3 gap-2 items-center"
+          className="hidden md:flex flex-col w-16 shrink-0 border-r border-[#E7DFCF] bg-[#FFFDF8] py-3 gap-2 items-center"
         >
           {navItems.map(({ id, label, Icon, badge }) => (
             <button
@@ -229,20 +229,20 @@ export function CoordinatorConsole({
               type="button"
               onClick={() => setTab(id)}
               title={label}
-              className={`relative w-12 min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
+              className={`relative w-12 min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold transition ${
                 tab === id
-                  ? 'bg-cyan-500 text-slate-950'
-                  : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                  ? 'bg-[#0F766E] text-[#FFFDF8]'
+                  : 'text-[#2B2620] hover:bg-[#F3EDE0]'
               }`}
             >
               <Icon className="w-5 h-5" />
-              <span>{label}</span>
+              <span className="sr-only">{label}</span>
               {badge !== null && badge > 0 && (
                 <span
-                  className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                  className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[13px] leading-none font-semibold flex items-center justify-center tabular-nums ${
                     tab === id
-                      ? 'bg-slate-950 text-cyan-300 border border-cyan-400'
-                      : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                      ? 'bg-[#FFFDF8] text-[#0F766E] border border-[#0F766E]'
+                      : 'bg-[#D7EFEA] text-[#0F766E] border border-[#0F766E]'
                   }`}
                 >
                   {badge}
@@ -254,18 +254,18 @@ export function CoordinatorConsole({
 
         <main className="flex-1 min-w-0 p-3 sm:p-4 pb-24 md:pb-6">
           {toast && (
-            <div className="mb-3 rounded-xl bg-slate-900 border border-cyan-500/50 p-3 text-sm text-cyan-200 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />
+            <div className="mb-3 rounded-xl bg-[#E0F2E4] border border-[#15803D] p-3 text-[13px] font-semibold text-[#15803D] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{toast}</span>
             </div>
           )}
           {error && (
-            <div className="mb-3 rounded-xl bg-slate-900 border border-slate-700 p-3 text-sm text-slate-200 flex items-center justify-between gap-2">
+            <div className="mb-3 rounded-xl bg-[#FBE4E0] border border-[#B42318] p-3 text-[13px] text-[#B42318] flex items-center justify-between gap-2">
               <span>{error}</span>
               <button
                 type="button"
                 onClick={() => setError(null)}
-                className="min-h-[44px] px-2 text-sm text-cyan-400 underline"
+                className="min-h-[44px] px-2 text-[13px] font-semibold text-[#B42318] underline"
               >
                 Dismiss
               </button>
@@ -476,21 +476,21 @@ export function CoordinatorConsole({
       {/* Phone (<768px) Fixed Bottom Tab Bar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-slate-950/95 backdrop-blur border-t border-slate-800 grid grid-cols-5"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[#FFFDF8] border-t border-[#E7DFCF] grid grid-cols-5"
       >
         {navItems.map(({ id, label, Icon, badge }) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-              tab === id ? 'text-cyan-400' : 'text-slate-400'
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold ${
+              tab === id ? 'text-[#0F766E]' : 'text-[#2B2620]'
             }`}
           >
             <Icon className="w-5 h-5" />
             <span>{label}</span>
             {badge !== null && badge > 0 && (
-              <span className="absolute top-1 right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute top-1 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D7EFEA] text-[#0F766E] border border-[#0F766E] text-[13px] leading-none font-semibold flex items-center justify-center tabular-nums">
                 {badge}
               </span>
             )}
@@ -500,26 +500,26 @@ export function CoordinatorConsole({
 
       {/* Alert Sheet Modal */}
       {showAlertSheet && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#2B2620]/40 flex items-end sm:items-center justify-center p-4">
+          <div className="w-full max-w-md wr-card p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-white">Cold Wave Weather Alert</h2>
+              <h2 className="text-[18px] font-semibold text-[#2B2620]">Cold Wave Weather Alert</h2>
               <button
                 type="button"
                 aria-label="Close weather sheet"
                 onClick={() => setShowAlertSheet(false)}
-                className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 flex items-center justify-center text-slate-200"
+                className="min-h-[44px] min-w-[44px] rounded-xl bg-[#F3EDE0] border border-[#E7DFCF] flex items-center justify-center text-[#2B2620]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5 text-sm">
-              <div className="font-semibold text-white">
+            <div className="bg-[#FCE9D4] border border-[#F0C896] rounded-xl p-3 space-y-1.5 text-[13px] text-[#7C3A06]">
+              <div className="font-semibold text-[15px]">
                 {weather.alerts?.[0]?.title || 'Delhi NCR Monitoring'}
               </div>
-              <div className="text-slate-400">Source: {weather.source}</div>
-              <div className="text-slate-400">
+              <div>Source: {weather.source}</div>
+              <div className="tabular-nums">
                 Last poll:{' '}
                 {weather.lastSuccessfulPoll
                   ? new Date(weather.lastSuccessfulPoll).toLocaleTimeString()
@@ -529,7 +529,7 @@ export function CoordinatorConsole({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-300 mb-1">
+              <label className="block text-[13px] font-semibold text-[#2B2620] mb-1">
                 Alert Mode (re-scores open cases)
               </label>
               <select
@@ -545,7 +545,7 @@ export function CoordinatorConsole({
                     setBusy(false);
                   }
                 }}
-                className="w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 text-[15px] text-[#2B2620]"
               >
                 <option value="SEVERE">SEVERE (1.0)</option>
                 <option value="ORANGE">ORANGE (0.75)</option>
@@ -567,7 +567,7 @@ export function CoordinatorConsole({
                   setBusy(false);
                 }
               }}
-              className="w-full min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2"
+              className="w-full min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px] inline-flex items-center justify-center gap-2"
             >
               <RefreshCw className="w-4 h-4" />
               Poll SACHET Now
@@ -578,15 +578,15 @@ export function CoordinatorConsole({
 
       {/* "..." Demo & Role Menu */}
       {showDemoMenu && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="fixed inset-0 z-50 bg-[#2B2620]/40 flex items-end sm:items-center justify-center p-4">
+          <div className="w-full max-w-md wr-card p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-white">Demo &amp; Field Views</h2>
+              <h2 className="text-[18px] font-semibold text-[#2B2620]">Demo &amp; Field Views</h2>
               <button
                 type="button"
                 aria-label="Close demo menu"
                 onClick={() => setShowDemoMenu(false)}
-                className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 flex items-center justify-center text-slate-200"
+                className="min-h-[44px] min-w-[44px] rounded-xl bg-[#F3EDE0] border border-[#E7DFCF] flex items-center justify-center text-[#2B2620]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -606,7 +606,7 @@ export function CoordinatorConsole({
                   setBusy(false);
                 }
               }}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm inline-flex items-center gap-2"
+              className="w-full min-h-[44px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px] inline-flex items-center gap-2"
             >
               <Play className="w-4 h-4" />
               Run demo scenario
@@ -626,7 +626,7 @@ export function CoordinatorConsole({
                   setBusy(false);
                 }
               }}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-slate-800 border border-slate-700 text-white font-semibold text-sm text-left"
+              className="w-full min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px] text-left"
             >
               Seed Delhi NCR (Reset)
             </button>
@@ -650,7 +650,7 @@ export function CoordinatorConsole({
                   setBusy(false);
                 }
               }}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-slate-800 border border-slate-700 text-white font-semibold text-sm text-left"
+              className="w-full min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px] text-left"
             >
               Simulate timeout {offeredCase ? `(${offeredCase.id})` : '(SLA sweep)'}
             </button>
@@ -661,18 +661,18 @@ export function CoordinatorConsole({
                 setShowDemoMenu(false);
                 onNavigateRoute('/report');
               }}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-slate-800 border border-slate-700 text-cyan-300 font-semibold text-sm text-left"
+              className="w-full min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#0F766E] font-semibold text-[15px] text-left"
             >
               Open Public Report (EN / हिन्दी)
             </button>
 
-            <div className="pt-2 border-t border-slate-800 space-y-2">
-              <div className="text-sm font-semibold text-slate-300">Volunteer Switcher</div>
+            <div className="pt-2 border-t border-[#E7DFCF] space-y-2">
+              <div className="text-[13px] font-semibold text-[#7A7164]">Volunteer Switcher</div>
               <div className="flex gap-2">
                 <select
                   value={demoVolunteerId}
                   onChange={(e) => setDemoVolunteerId(e.target.value)}
-                  className="min-w-0 flex-1 min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white"
+                  className="min-w-0 flex-1 min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 text-[15px] text-[#2B2620]"
                 >
                   {data.volunteers.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -686,7 +686,7 @@ export function CoordinatorConsole({
                     setShowDemoMenu(false);
                     onNavigateRoute(`/volunteer/${demoVolunteerId}`);
                   }}
-                  className="min-h-[44px] px-4 rounded-xl bg-slate-800 border border-cyan-500/50 text-cyan-300 font-semibold text-sm shrink-0"
+                  className="min-h-[44px] px-4 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#0F766E] text-[#0F766E] font-semibold text-[15px] shrink-0"
                 >
                   Open
                 </button>
@@ -706,9 +706,9 @@ export function CoordinatorConsole({
                   notify(`Shared location for ${vol.id}`);
                   await refresh();
                 }}
-                className="w-full min-h-[44px] px-4 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-semibold text-sm inline-flex items-center gap-2"
+                className="w-full min-h-[44px] px-4 rounded-xl bg-[#F3EDE0] hover:bg-[#E7DFCF] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px] inline-flex items-center gap-2"
               >
-                <Navigation className="w-4 h-4 text-cyan-400" />
+                <Navigation className="w-4 h-4 text-[#0F766E]" />
                 Share location ({demoVolunteerId})
               </button>
             </div>

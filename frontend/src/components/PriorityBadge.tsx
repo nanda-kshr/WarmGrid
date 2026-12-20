@@ -2,26 +2,30 @@ import type { PriorityBand } from '../types';
 
 const CONFIG: Record<
   PriorityBand,
-  { label: string; classes: string; shape: 'triangle' | 'diamond' | 'circle' | 'ring' }
+  { label: string; fill: string; fg: string; shape: 'triangle' | 'diamond' | 'circle' | 'ring' }
 > = {
   P0: {
     label: 'P0 CRITICAL',
-    classes: 'bg-red-950/90 text-red-200 border-red-500/80',
+    fill: '#FBE4E0',
+    fg: '#B42318',
     shape: 'triangle',
   },
   P1: {
     label: 'P1 HIGH',
-    classes: 'bg-orange-950/90 text-orange-200 border-orange-500/80',
+    fill: '#FCE9D4',
+    fg: '#B54708',
     shape: 'diamond',
   },
   P2: {
     label: 'P2 MEDIUM',
-    classes: 'bg-amber-950/90 text-amber-200 border-amber-500/80',
+    fill: '#F8F0C8',
+    fg: '#8A6A05',
     shape: 'circle',
   },
   P3: {
     label: 'P3 LOW',
-    classes: 'bg-sky-950/90 text-sky-200 border-sky-500/80',
+    fill: '#E1ECF7',
+    fg: '#1D4E89',
     shape: 'ring',
   },
 };
@@ -30,7 +34,8 @@ export function PriorityBadge({ band, score }: { band: PriorityBand; score?: num
   const cfg = CONFIG[band] || CONFIG.P3;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-bold tracking-wide ${cfg.classes}`}
+      style={{ backgroundColor: cfg.fill, borderColor: cfg.fg, color: cfg.fg }}
+      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl border text-[13px] font-semibold tabular-nums"
     >
       <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className="shrink-0">
         {cfg.shape === 'triangle' && <polygon points="6,1 11,11 1,11" fill="currentColor" />}
@@ -41,7 +46,7 @@ export function PriorityBadge({ band, score }: { band: PriorityBand; score?: num
         )}
       </svg>
       <span>{cfg.label}</span>
-      {typeof score === 'number' && <span className="opacity-80">({score.toFixed(1)})</span>}
+      {typeof score === 'number' && <span>({score.toFixed(1)})</span>}
     </span>
   );
 }
