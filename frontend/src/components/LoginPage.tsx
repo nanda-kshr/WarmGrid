@@ -1,22 +1,66 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Snowflake } from 'lucide-react';
+import { ChevronDown, ChevronUp, Info, LogIn, Snowflake } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import type { AuthUser } from '../types';
 
 const FEATURED_DEMO_ACCOUNTS = [
-  { label: 'Coordinator', name: 'Asha Verma', email: 'coordinator@demo.in', role: 'COORDINATOR' },
-  { label: 'Senior coordinator', name: 'Rohit Mehra', email: 'senior@demo.in', role: 'SENIOR' },
-  { label: 'Volunteer Priya (First aid)', name: 'Priya Sharma', email: 'vol01@demo.in', role: 'VOLUNTEER' },
-  { label: 'Volunteer Imran (Animal handler)', name: 'Imran Khan', email: 'vol02@demo.in', role: 'VOLUNTEER' },
-  { label: 'Volunteer Neha (Fatigued)', name: 'Neha Gupta', email: 'vol03@demo.in', role: 'VOLUNTEER' },
-  { label: 'Shelter staff (Kashmiri Gate)', name: 'Shelter 1', email: 'shelter1@demo.in', role: 'SHELTER' },
+  {
+    label: 'Coordinator',
+    name: 'Asha Verma',
+    email: 'coordinator@demo.in',
+    role: 'COORDINATOR',
+    permissions:
+      'Full console access: verify, merge, or reject reports; dispatch volunteers with backup; reserve shelter beds; adjust inventory; escalate P0 cases to 112; run demo scenario, seed reset, SLA timeout simulation, and weather alert mode.',
+  },
+  {
+    label: 'Senior coordinator',
+    name: 'Rohit Mehra',
+    email: 'senior@demo.in',
+    role: 'SENIOR',
+    permissions:
+      'Full console access identical to Coordinator: oversee triage, dispatch, SLA breach reassignments, shelter capacity, inventory, 112 escalations, and operational demo/weather controls.',
+  },
+  {
+    label: 'Volunteer Priya (First aid)',
+    name: 'Priya Sharma',
+    email: 'vol01@demo.in',
+    role: 'VOLUNTEER',
+    permissions:
+      'Mobile responder view for VOL-01 only (FIRST_AID, SHELTER_GUIDE). Can Accept/Decline offers, update rescue status, and share GPS. Reporter phone is visible only after accepting. Filtered out of animal rescues.',
+  },
+  {
+    label: 'Volunteer Imran (Animal handler)',
+    name: 'Imran Khan',
+    email: 'vol02@demo.in',
+    role: 'VOLUNTEER',
+    permissions:
+      'Mobile responder view for VOL-02 only (VET, ANIMAL_HANDLER, FIRST_AID). Top match for injured/cold animal and human cases. Can Accept/Decline, advance rescue steps, and share GPS.',
+  },
+  {
+    label: 'Volunteer Neha (Fatigued)',
+    name: 'Neha Gupta',
+    email: 'vol03@demo.in',
+    role: 'VOLUNTEER',
+    permissions:
+      'Mobile responder view for VOL-03 only (ANIMAL_HANDLER, FIRST_AID, high fatigue 85%). Ranked lower due to fatigue penalty; ideal for testing backup assignment after SLA timeout.',
+  },
+  {
+    label: 'Shelter staff (Kashmiri Gate)',
+    name: 'Shelter 1',
+    email: 'shelter1@demo.in',
+    role: 'SHELTER',
+    permissions:
+      'Scoped to Kashmiri Gate shelter (SHL-01) only. Can view/update bed occupancy (+/-), reserve beds (45m expiry), and adjust BLANKET / FOOD_PACKET stock. Cannot view reports, cases, or other shelters.',
+  },
 ];
 
 const EXTRA_VOLUNTEERS = Array.from({ length: 12 }, (_, idx) => {
   const num = idx + 4;
+  const volId = `VOL-${num.toString().padStart(2, '0')}`;
   return {
     label: `Volunteer ${num.toString().padStart(2, '0')}`,
     email: `vol${num.toString().padStart(2, '0')}@demo.in`,
+    permissions: `Mobile responder view for ${volId} only. Can view own offers, Accept/Decline, update rescue status (En route → Resolved), and share GPS. Reporter phone stays hidden until Accept.`,
   };
 });
 
@@ -33,6 +77,7 @@ export function LoginPage({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showAllVols, setShowAllVols] = useState(false);
+  const [openInfoEmail, setOpenInfoEmail] = useState<string | null>(null);
 
   const doLogin = async (targetEmail: string, targetPassword: string) => {
     setError(null);
@@ -50,6 +95,10 @@ export function LoginPage({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await doLogin(email, password);
+  };
+
+  const toggleInfo = (acctEmail: string) => {
+    setOpenInfoEmail((cur) => (cur === acctEmail ? null : acctEmail));
   };
 
   return (
@@ -140,27 +189,55 @@ export function LoginPage({
           </div>
 
           <div className="space-y-2">
-            {FEATURED_DEMO_ACCOUNTS.map((acct) => (
-              <div
-                key={acct.email}
-                className="rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] p-3 flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <div className="text-[15px] font-semibold text-[#2B2620] truncate">
-                    {acct.label}
-                  </div>
-                  <div className="text-[13px] text-[#7A7164] truncate">{acct.email}</div>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => doLogin(acct.email, 'Demo@123')}
-                  className="min-h-[44px] px-3 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[13px] font-semibold text-[#0F766E] shrink-0"
+            {FEATURED_DEMO_ACCOUNTS.map((acct) => {
+              const infoOpen = openInfoEmail === acct.email;
+              return (
+                <div
+                  key={acct.email}
+                  className="rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] p-3 space-y-2"
                 >
-                  Use this account
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-semibold text-[#2B2620] truncate">
+                        {acct.label}
+                      </div>
+                      <div className="text-[13px] text-[#7A7164] truncate">{acct.email}</div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        aria-label={`What ${acct.label} can do`}
+                        title="View account permissions"
+                        aria-expanded={infoOpen}
+                        onClick={() => toggleInfo(acct.email)}
+                        className={`min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center transition ${
+                          infoOpen
+                            ? 'bg-[#D7EFEA] border-[#0F766E] text-[#0F766E]'
+                            : 'bg-[#FFFDF8] hover:bg-[#F3EDE0] border-[#E7DFCF] text-[#7A7164]'
+                        }`}
+                      >
+                        <Info className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={`Sign in as ${acct.label}`}
+                        title={`Sign in as ${acct.label}`}
+                        onClick={() => doLogin(acct.email, 'Demo@123')}
+                        className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] hover:bg-[#D7EFEA] border border-[#E7DFCF] hover:border-[#0F766E] text-[#0F766E] flex items-center justify-center transition"
+                      >
+                        <LogIn className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  {infoOpen && (
+                    <p className="text-[13px] text-[#2B2620] bg-[#FFFDF8] border border-[#E7DFCF] rounded-xl p-2.5">
+                      {acct.permissions}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           <button
@@ -173,18 +250,56 @@ export function LoginPage({
           </button>
 
           {showAllVols && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#E7DFCF]">
-              {EXTRA_VOLUNTEERS.map((v) => (
-                <button
-                  key={v.email}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => doLogin(v.email, 'Demo@123')}
-                  className="min-h-[44px] px-3 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-left text-[13px] font-semibold text-[#2B2620]"
-                >
-                  {v.label} ({v.email})
-                </button>
-              ))}
+            <div className="space-y-2 pt-2 border-t border-[#E7DFCF]">
+              {EXTRA_VOLUNTEERS.map((v) => {
+                const infoOpen = openInfoEmail === v.email;
+                return (
+                  <div
+                    key={v.email}
+                    className="rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] p-2.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-[#2B2620] truncate">
+                          {v.label}
+                        </div>
+                        <div className="text-[13px] text-[#7A7164] truncate">{v.email}</div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          aria-label={`What ${v.label} can do`}
+                          title="View account permissions"
+                          aria-expanded={infoOpen}
+                          onClick={() => toggleInfo(v.email)}
+                          className={`min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center transition ${
+                            infoOpen
+                              ? 'bg-[#D7EFEA] border-[#0F766E] text-[#0F766E]'
+                              : 'bg-[#FFFDF8] hover:bg-[#F3EDE0] border-[#E7DFCF] text-[#7A7164]'
+                          }`}
+                        >
+                          <Info className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-label={`Sign in as ${v.label}`}
+                          title={`Sign in as ${v.label}`}
+                          onClick={() => doLogin(v.email, 'Demo@123')}
+                          className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] hover:bg-[#D7EFEA] border border-[#E7DFCF] hover:border-[#0F766E] text-[#0F766E] flex items-center justify-center transition"
+                        >
+                          <LogIn className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    {infoOpen && (
+                      <p className="text-[13px] text-[#2B2620] bg-[#FFFDF8] border border-[#E7DFCF] rounded-xl p-2">
+                        {v.permissions}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

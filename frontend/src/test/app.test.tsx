@@ -187,8 +187,10 @@ describe('WinterRescue Auth + UI', () => {
     await waitFor(() => {
       expect(screen.getByText(/Demo accounts \(hackathon only\)/i)).toBeInTheDocument();
     });
-    const useBtns = screen.getAllByRole('button', { name: /Use this account/i });
-    fireEvent.click(useBtns[0]);
+    fireEvent.click(screen.getByRole('button', { name: /What Coordinator can do/i }));
+    expect(screen.getByText(/Full console access: verify, merge, or reject reports/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Sign in as Coordinator/i }));
     await waitFor(() => {
       expect(screen.getByText('Pending Reports')).toBeInTheDocument();
     });
