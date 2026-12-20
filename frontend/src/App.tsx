@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, LogOut, Snowflake } from 'lucide-react';
+import { ArrowLeft, Loader2, LogOut, Snowflake } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CoordinatorConsole } from './components/CoordinatorConsole';
 import { LoginPage } from './components/LoginPage';
@@ -42,8 +42,21 @@ function redirectPathForUser(user: AuthUser): string {
   return '/';
 }
 
+function CenteredSpinner({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="min-h-screen bg-[#FAF6EE] flex flex-col items-center justify-center gap-3 p-6"
+    >
+      <Loader2 className="w-8 h-8 text-[#0F766E] animate-spin" />
+      <span className="text-[13px] font-semibold text-[#7A7164]">{label}</span>
+    </div>
+  );
+}
+
 function AppShell() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, signingIn, logout } = useAuth();
   const [route, setRoute] = useState<RouteState>(parseRoute);
 
   useEffect(() => {
@@ -61,10 +74,16 @@ function AppShell() {
     setRoute(parseRoute());
   };
 
-  // Enforce route guards by auth state & role
+  // Enforce route guards by auth state & role (and auto-redirect off /login once user is set)
   useEffect(() => {
-    if (loading) return;
-    if (route.view === 'report' || route.view === 'login') return;
+    if (loading || signingIn) return;
+    if (route.view === 'report') return;
+    if (route.view === 'login') {
+      if (user) {
+        navigate(redirectPathForUser(user));
+      }
+      return;
+    }
     if (!user) {
       navigate('/login');
       return;
@@ -79,7 +98,7 @@ function AppShell() {
     if (user.role === 'SHELTER' && route.view !== 'console') {
       navigate('/shelters');
     }
-  }, [loading, user, route]);
+  }, [loading, signingIn, user, route]);
 
   if (route.view === 'report') {
     return (
@@ -110,12 +129,8 @@ function AppShell() {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#FAF6EE] flex items-center justify-center text-[15px] text-[#7A7164]">
-        Restoring session...
-      </div>
-    );
+  if (loading || signingIn) {
+    return <CenteredSpinner label={signingIn ? 'Signing in...' : 'Loading...'} />;
   }
 
   if (route.view === 'login' || !user) {

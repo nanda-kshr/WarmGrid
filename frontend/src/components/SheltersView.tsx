@@ -210,10 +210,10 @@ export function SheltersView({
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => onAdjustInventory(s.id, 5, 0)}
+                      onClick={() => onAdjustInventory(s.id, 1, 0)}
                       className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] font-semibold text-[#2B2620]"
                     >
-                      +5
+                      +1
                     </button>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -232,10 +232,10 @@ export function SheltersView({
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => onAdjustInventory(s.id, 0, 5)}
+                      onClick={() => onAdjustInventory(s.id, 0, 1)}
                       className="min-h-[44px] min-w-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] font-semibold text-[#2B2620]"
                     >
-                      +5
+                      +1
                     </button>
                   </div>
                 </div>

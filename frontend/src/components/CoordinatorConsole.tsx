@@ -499,24 +499,24 @@ export function CoordinatorConsole({
         </main>
       </div>
 
-      {/* Phone (<768px) Fixed Bottom Tab Bar */}
+      {/* Phone (<768px) Fixed Bottom Tab Bar — centered automatically for 1, 2, or 5 tabs */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[#FFFDF8] border-t border-[#E7DFCF] grid grid-cols-5"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[#FFFDF8] border-t border-[#E7DFCF] flex items-center justify-around px-2"
       >
         {navItems.map(({ id, label, Icon, badge }) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold ${
+            className={`relative min-w-[64px] min-h-[48px] px-3 flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold ${
               tab === id ? 'text-[#0F766E]' : 'text-[#2B2620]'
             }`}
           >
             <Icon className="w-5 h-5" />
             <span>{label}</span>
             {badge !== null && badge > 0 && (
-              <span className="absolute top-1 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D7EFEA] text-[#0F766E] border border-[#0F766E] text-[13px] leading-none font-semibold flex items-center justify-center tabular-nums">
+              <span className="absolute top-0.5 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D7EFEA] text-[#0F766E] border border-[#0F766E] text-[13px] leading-none font-semibold flex items-center justify-center tabular-nums">
                 {badge}
               </span>
             )}

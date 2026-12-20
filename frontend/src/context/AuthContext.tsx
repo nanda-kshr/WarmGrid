@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, setApiToken, setUnauthorizedHandler } from '../api';
 import type { AuthUser } from '../types';
 
@@ -8,6 +8,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
   loading: boolean;
+  signingIn: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   logout: (redirect?: boolean) => void;
 }
@@ -24,6 +25,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState<boolean>(Boolean(token));
+  const [signingIn, setSigningIn] = useState<boolean>(false);
+  const initializedRef = useRef(false);
 
   const logout = useCallback((redirect = true) => {
     setApiToken(null);
@@ -44,7 +47,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, [logout]);
 
+  // Restore session ONLY on initial mount when a token exists in sessionStorage
   useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
     let active = true;
     if (!token) {
       setApiToken(null);
@@ -72,20 +78,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token, logout]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await api.login(email, password);
-    setApiToken(res.token);
-    setToken(res.token);
-    setUser(res.user);
+    setSigningIn(true);
     try {
-      window.sessionStorage.setItem(STORAGE_KEY, res.token);
-    } catch {
-      // ignore storage errors
+      const res = await api.login(email, password);
+      setApiToken(res.token);
+      try {
+        window.sessionStorage.setItem(STORAGE_KEY, res.token);
+      } catch {
+        // ignore storage errors
+      }
+      setToken(res.token);
+      setUser(res.user);
+      return res.user;
+    } finally {
+      setSigningIn(false);
     }
-    return res.user;
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, signingIn, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

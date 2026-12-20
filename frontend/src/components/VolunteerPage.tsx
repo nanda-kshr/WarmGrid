@@ -1,10 +1,35 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, MapPin, Navigation, Phone, ShieldAlert } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  Navigation,
+  Phone,
+  ShieldAlert,
+} from 'lucide-react';
 import { api } from '../api';
 import type { RescueRecord, Volunteer } from '../types';
+import { LiveMap } from './LiveMap';
 import { PriorityBadge } from './PriorityBadge';
 
 const SLA_TOTAL_SECONDS = 120;
+
+const VOLUNTEER_STEPS = [
+  { key: 'OFFERED', label: 'Offered' },
+  { key: 'ASSIGNED', label: 'Accepted' },
+  { key: 'EN_ROUTE', label: 'En route' },
+  { key: 'ON_SCENE', label: 'On scene' },
+  { key: 'RESCUED', label: 'Rescued' },
+];
+
+function stepIndex(status: string): number {
+  if (status === 'OFFERED') return 0;
+  if (status === 'ASSIGNED') return 1;
+  if (status === 'EN_ROUTE') return 2;
+  if (status === 'ON_SCENE') return 3;
+  return 4;
+}
 
 function CountdownRing({ expiresAt, nowMs }: { expiresAt?: string; nowMs: number }) {
   if (!expiresAt) return null;
@@ -37,7 +62,7 @@ function CountdownRing({ expiresAt, nowMs }: { expiresAt?: string; nowMs: number
       </div>
       <div>
         <div className="text-[15px] font-semibold text-[#2B2620]">Respond before SLA expires</div>
-        <div className="text-[13px] text-[#2B2620]">Auto-reassigns to backup if ignored</div>
+        <div className="text-[13px] text-[#7A7164]">Auto-reassigns to backup if ignored</div>
       </div>
     </div>
   );
@@ -48,7 +73,7 @@ const NEXT_STEP_MAP: Record<string, { action: string; label: string } | undefine
   ASSIGNED: { action: 'EN_ROUTE', label: 'Mark En Route' },
   EN_ROUTE: { action: 'ON_SCENE', label: 'Mark On Scene' },
   ON_SCENE: { action: 'RESCUED', label: 'Mark Rescued' },
-  RESCUED: { action: 'TRANSPORTING', label: 'Handed Over / Transporting' },
+  RESCUED: { action: 'TRANSPORTING', label: 'Start Transport to Shelter' },
   TRANSPORTING: { action: 'HANDED_OVER', label: 'Mark Handed Over' },
   HANDED_OVER: { action: 'RESOLVED', label: 'Mark Resolved' },
 };
@@ -137,48 +162,116 @@ export function VolunteerPage({
 
   if (loading && volunteers.length === 0) {
     return (
-      <div className="p-6 text-center text-[15px] text-[#7A7164]">Loading volunteer view...</div>
+      <div className="p-8 text-center text-[15px] text-[#7A7164]">Loading volunteer view...</div>
     );
   }
 
   const nextStep = activeCase ? NEXT_STEP_MAP[activeCase.status] : undefined;
+  const curIdx = activeCase ? stepIndex(activeCase.status) : 0;
+  const fatiguePct = currentVol ? Math.round(currentVol.fatigue * 100) : 0;
+  const fatigueColor = fatiguePct > 70 ? '#DC2626' : fatiguePct > 40 ? '#CA8A04' : '#0F766E';
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-4 pb-24 sm:pb-6 space-y-4">
-      {/* Compact Volunteer Switcher (Coordinators only) & Location row */}
-      <div className="flex items-center gap-2">
-        {allowSwitch ? (
-          <select
-            aria-label="Select volunteer"
-            value={currentVol?.id || selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="min-w-0 flex-1 min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 text-[15px] text-[#2B2620] truncate"
-          >
-            {volunteers.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.id} — {v.name} ({v.status})
-              </option>
-            ))}
-          </select>
-        ) : (
-          <div className="min-w-0 flex-1 min-h-[44px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] px-3 flex items-center text-[15px] font-semibold text-[#2B2620] truncate">
-            {currentVol ? `${currentVol.id} — ${currentVol.name}` : 'Volunteer'}
+    <div className="max-w-2xl mx-auto px-4 py-4 pb-28 sm:pb-8 space-y-4">
+      {/* Responder Profile & Status Header Card */}
+      <div className="wr-card p-4 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1">
+            {allowSwitch ? (
+              <select
+                aria-label="Select volunteer"
+                value={currentVol?.id || selectedId}
+                onChange={(e) => setSelectedId(e.target.value)}
+                className="w-full min-h-[44px] rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] px-3 text-[15px] font-semibold text-[#2B2620] truncate"
+              >
+                {volunteers.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.id} — {v.name} ({v.status})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <>
+                <div className="text-[18px] font-semibold text-[#2B2620] truncate">
+                  {currentVol?.name || 'Volunteer'}
+                </div>
+                <div className="text-[13px] text-[#7A7164] tabular-nums">
+                  {currentVol?.id} • Last seen{' '}
+                  {currentVol?.lastSeenAt
+                    ? new Date(currentVol.lastSeenAt).toLocaleTimeString()
+                    : '—'}
+                </div>
+              </>
+            )}
           </div>
+
+          <button
+            type="button"
+            disabled={busy || !currentVol}
+            onClick={shareLocation}
+            className="min-h-[44px] px-3 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[13px] font-semibold text-[#0F766E] inline-flex items-center gap-1.5 shrink-0"
+          >
+            <Navigation className="w-4 h-4" />
+            Share GPS
+          </button>
+        </div>
+
+        {currentVol && (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`px-2.5 py-0.5 rounded-xl text-[13px] font-semibold border ${
+                  currentVol.status === 'AVAILABLE'
+                    ? 'bg-[#E0F2E4] border-[#15803D] text-[#15803D]'
+                    : 'bg-[#F3EDE0] border-[#E7DFCF] text-[#2B2620]'
+                }`}
+              >
+                {currentVol.status}
+              </span>
+              {currentVol.skills.map((s) => (
+                <span
+                  key={s}
+                  className="px-2.5 py-0.5 rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] text-[13px] text-[#2B2620]"
+                >
+                  {s}
+                </span>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <div className="rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] p-2.5">
+                <div className="text-[13px] text-[#7A7164]">Load</div>
+                <div className="text-[18px] font-semibold text-[#2B2620] tabular-nums">
+                  {currentVol.activeLoad}/{currentVol.maxLoad}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] p-2.5">
+                <div className="text-[13px] text-[#7A7164]">Reliability</div>
+                <div className="text-[18px] font-semibold text-[#2B2620] tabular-nums">
+                  {Math.round(currentVol.reliability * 100)}%
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] p-2.5 space-y-1">
+                <div className="flex items-center justify-between text-[13px] text-[#7A7164]">
+                  <span>Fatigue</span>
+                  <span className="font-semibold text-[#2B2620] tabular-nums">{fatiguePct}%</span>
+                </div>
+                <div className="h-2 rounded-xl bg-[#E7DFCF] overflow-hidden">
+                  <div
+                    className="h-full"
+                    style={{ width: `${fatiguePct}%`, backgroundColor: fatigueColor }}
+                  />
+                </div>
+              </div>
+            </div>
+          </>
         )}
-        <button
-          type="button"
-          disabled={busy || !currentVol}
-          onClick={shareLocation}
-          className="min-h-[44px] px-3 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[13px] font-semibold text-[#0F766E] inline-flex items-center gap-1.5 shrink-0"
-        >
-          <Navigation className="w-4 h-4" />
-          Share GPS
-        </button>
       </div>
 
       {msg && (
-        <div className="rounded-xl bg-[#E0F2E4] border border-[#E7DFCF] p-3 text-[13px] font-medium text-[#2B2620]">
-          {msg}
+        <div className="rounded-xl bg-[#E0F2E4] border border-[#15803D] p-3 text-[13px] font-semibold text-[#15803D] flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{msg}</span>
         </div>
       )}
       {err && (
@@ -187,24 +280,42 @@ export function VolunteerPage({
         </div>
       )}
 
+      {/* Standby State */}
       {!activeCase ? (
-        <div className="wr-card p-6 text-center space-y-2">
-          <div className="text-[18px] font-semibold text-[#2B2620]">No active dispatch offers</div>
-          <p className="text-[13px] text-[#7A7164] tabular-nums">
-            {currentVol
-              ? `${currentVol.name} • Load ${currentVol.activeLoad}/${currentVol.maxLoad}`
-              : 'Standby'}{' '}
-            • Polling every 3s
+        <div className="wr-card p-6 space-y-3 text-center">
+          <div className="w-11 h-11 rounded-xl bg-[#D7EFEA] border border-[#0F766E] text-[#0F766E] flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div className="text-[18px] font-semibold text-[#2B2620]">On standby for dispatch</div>
+          <p className="text-[15px] text-[#7A7164]">
+            No active rescue offer right now. This screen checks for new assignments every 3 seconds.
           </p>
         </div>
       ) : (
+        /* Active Mission Card */
         <div className="wr-card p-4 space-y-4">
-          {/* Status Header */}
+          {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E7DFCF]">
             <PriorityBadge band={activeCase.priorityBand} score={activeCase.priorityScore} />
             <span className="px-3 py-1 rounded-xl bg-[#D7EFEA] text-[#0F766E] text-[13px] font-semibold">
               {activeCase.status}
             </span>
+          </div>
+
+          {/* 5-step Responder Progress */}
+          <div className="grid grid-cols-5 gap-1.5">
+            {VOLUNTEER_STEPS.map((st, idx) => (
+              <div
+                key={st.key}
+                className={`rounded-xl px-1 py-1.5 text-center text-[13px] border ${
+                  idx <= curIdx
+                    ? 'bg-[#D7EFEA] border-[#0F766E] text-[#0F766E] font-semibold'
+                    : 'bg-[#F3EDE0] border-[#E7DFCF] text-[#7A7164]'
+                }`}
+              >
+                {st.label}
+              </div>
+            ))}
           </div>
 
           {activeCase.status === 'OFFERED' && (
@@ -218,6 +329,7 @@ export function VolunteerPage({
             </div>
           )}
 
+          {/* Description & Location */}
           <div className="space-y-2">
             <div className="text-[13px] text-[#7A7164] tabular-nums">
               {activeCase.id} • {activeCase.trackingCode}
@@ -225,13 +337,23 @@ export function VolunteerPage({
             <p className="text-[15px] font-semibold text-[#2B2620] leading-relaxed">
               {activeCase.translatedText}
             </p>
-            <div className="text-[13px] text-[#7A7164] flex items-center gap-1.5">
+            <div className="text-[13px] text-[#2B2620] flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-[#0F766E] shrink-0" />
               <span>{activeCase.locationLabel || `${activeCase.lat}, ${activeCase.lon}`}</span>
             </div>
           </div>
 
-          <div className="border border-[#E7DFCF] rounded-xl bg-[#FFFDF8]">
+          {/* Mini CARTO Positron Map */}
+          <LiveMap
+            items={[activeCase]}
+            volunteers={currentVol ? [currentVol] : []}
+            shelters={[]}
+            heightClass="h-[180px]"
+            selectedPin={{ lat: activeCase.lat, lon: activeCase.lon }}
+          />
+
+          {/* Details + Privacy-Scoped Phone Accordion */}
+          <div className="border border-[#E7DFCF] rounded-xl bg-[#FAF6EE]">
             <button
               type="button"
               onClick={() => setShowDetails((v) => !v)}
@@ -249,7 +371,9 @@ export function VolunteerPage({
                       Hidden until you accept (privacy minimisation)
                     </span>
                   ) : (
-                    <span className="tabular-nums">{activeCase.phone || 'Not provided'}</span>
+                    <span className="font-semibold tabular-nums">
+                      {activeCase.phone || 'Not provided'}
+                    </span>
                   )}
                 </div>
                 {activeCase.originalText !== activeCase.translatedText && (
@@ -262,6 +386,7 @@ export function VolunteerPage({
             )}
           </div>
 
+          {/* Desktop Giant Next-Step Button */}
           {nextStep && (
             <div className="hidden sm:block pt-1">
               <button
@@ -275,13 +400,14 @@ export function VolunteerPage({
             </div>
           )}
 
+          {/* Secondary / Decline Links */}
           <div className="flex items-center justify-between pt-1">
             {activeCase.status === 'OFFERED' ? (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => act(activeCase.id, 'DECLINE')}
-                className="min-h-[44px] px-2 text-[13px] text-[#7A7164] hover:text-[#B42318] underline"
+                className="min-h-[44px] px-2 text-[13px] text-[#B42318] hover:underline font-semibold"
               >
                 Decline offer
               </button>
@@ -301,6 +427,7 @@ export function VolunteerPage({
         </div>
       )}
 
+      {/* Mobile Sticky Bottom Primary Action Bar */}
       {activeCase && nextStep && (
         <div className="sm:hidden fixed bottom-0 inset-x-0 z-20 bg-[#FAF6EE] border-t border-[#E7DFCF] p-3">
           <button
