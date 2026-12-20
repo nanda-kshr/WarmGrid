@@ -310,6 +310,7 @@ export function CoordinatorConsole({
               }}
               onNavigateTab={(t) => setTab(t)}
               onOpenAlertSheet={() => setShowAlertSheet(true)}
+              showAnalytics={user?.role === 'SENIOR' || user?.role === 'COORDINATOR'}
             />
           )}
 

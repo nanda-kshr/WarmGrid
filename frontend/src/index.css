@@ -47,3 +47,7 @@
   background: #F3EDE0;
   font-family: 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
 }
+
+.leaflet-tile-pane {
+  filter: sepia(10%) saturate(75%) brightness(102%) contrast(95%);
+}

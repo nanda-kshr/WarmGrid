@@ -28,65 +28,37 @@ const MARKER_COLORS: Record<string, string> = {
   P3: '#2563EB',
 };
 
-function priorityIconHtml(band: string): string {
+function chatBubblePinHtml(bg: string, stroke: string, innerSvg: string, dashed = false): string {
+  const dashAttr = dashed ? ' stroke-dasharray="3 2"' : '';
+  return `<div style="width:34px;height:40px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(43,38,32,0.28));cursor:pointer;">
+    <svg width="34" height="40" viewBox="0 0 34 40" xmlns="http://www.w3.org/2000/svg">
+      <path d="M17 38 L12 28 H8 A6 6 0 0 1 2 22 V8 A6 6 0 0 1 8 2 H26 A6 6 0 0 1 32 8 V22 A6 6 0 0 1 26 28 H22 Z" fill="${bg}" stroke="${stroke}" stroke-width="2"${dashAttr} stroke-linejoin="round"/>
+      <g transform="translate(9, 7)">
+        ${innerSvg}
+      </g>
+    </svg>
+  </div>`;
+}
+
+function reportPinHtml(band: string): string {
   const color = MARKER_COLORS[band] || '#2563EB';
-  if (band === 'P0') {
-    return `<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(43,38,32,0.28));">
-      <svg width="30" height="30" viewBox="0 0 24 24">
-        <polygon points="12,2 22,20 2,20" fill="${color}" stroke="#FFFDF8" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M12 9v4M12 16h.01" stroke="#FFFDF8" stroke-width="2.2" stroke-linecap="round"/>
-      </svg>
-    </div>`;
-  }
-  if (band === 'P1') {
-    return `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(43,38,32,0.28));">
-      <svg width="28" height="28" viewBox="0 0 24 24">
-        <polygon points="12,2 22,12 12,22 2,12" fill="${color}" stroke="#FFFDF8" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M12 8v5M12 16h.01" stroke="#FFFDF8" stroke-width="2.2" stroke-linecap="round"/>
-      </svg>
-    </div>`;
-  }
-  if (band === 'P2') {
-    return `<div style="width:28px;height:28px;border-radius:999px;background:${color};border:2px solid #FFFDF8;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(43,38,32,0.25);">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFDF8" stroke-width="2.5" stroke-linecap="round">
-        <circle cx="12" cy="12" r="4"/>
-      </svg>
-    </div>`;
-  }
-  return `<div style="width:26px;height:26px;border-radius:999px;background:#FFFDF8;border:3px solid ${color};display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(43,38,32,0.22);">
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="${color}">
-      <circle cx="12" cy="12" r="5"/>
-    </svg>
-  </div>`;
+  const excl = `<path d="M8 2v7" stroke="#FFFDF8" stroke-width="2.5" stroke-linecap="round"/><circle cx="8" cy="12.5" r="1.4" fill="#FFFDF8"/>`;
+  return chatBubblePinHtml(color, '#FFFDF8', excl);
 }
 
-function shelterIconHtml(isAnimal: boolean): string {
+function shelterPinHtml(isAnimal: boolean): string {
   const inner = isAnimal
-    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="#0F766E">
-        <circle cx="7" cy="9" r="2"/>
-        <circle cx="12" cy="6.5" r="2"/>
-        <circle cx="17" cy="9" r="2"/>
-        <path d="M12 12c-3.5 0-6 2.5-6 5 0 1.4 1.1 2.5 2.5 2.5h7c1.4 0 2.5-1.1 2.5-2.5 0-2.5-2.5-5-6-5z"/>
-      </svg>`
-    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 10.5 12 3l9 7.5"/>
-        <path d="M5 10v10h14V10"/>
-      </svg>`;
-  return `<div style="width:30px;height:30px;border-radius:10px;background:#FFFDF8;border:2px solid #0F766E;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(43,38,32,0.2);">
-    ${inner}
-  </div>`;
+    ? `<circle cx="4.5" cy="5.5" r="1.5" fill="#0F766E"/><circle cx="8" cy="4" r="1.5" fill="#0F766E"/><circle cx="11.5" cy="5.5" r="1.5" fill="#0F766E"/><path d="M8 7.5c-2.5 0-4.2 1.7-4.2 3.5 0 1 .8 1.8 1.8 1.8h4.8c1 0 1.8-.8 1.8-1.8 0-1.8-1.7-3.5-4.2-3.5z" fill="#0F766E"/>`
+    : `<path d="M2 7.5L8 2.5l6 5" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 7v6.5h9V7" fill="none" stroke="#0F766E" stroke-width="2" stroke-linejoin="round"/>`;
+  return chatBubblePinHtml('#FFFDF8', '#0F766E', inner);
 }
 
-function volunteerIconHtml(stale: boolean): string {
+function volunteerPinHtml(stale: boolean): string {
   const bg = stale ? '#F3EDE0' : '#D7EFEA';
-  const border = stale ? '2px dashed #A8A092' : '2px solid #0F766E';
-  const stroke = stale ? '#7A7164' : '#0F766E';
-  return `<div style="width:28px;height:28px;border-radius:999px;background:${bg};border:${border};display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(43,38,32,0.18);">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="8" r="3.5"/>
-      <path d="M5 20a7 7 0 0 1 14 0"/>
-    </svg>
-  </div>`;
+  const stroke = stale ? '#A8A092' : '#0F766E';
+  const fg = stale ? '#7A7164' : '#0F766E';
+  const person = `<circle cx="8" cy="4.5" r="2.6" fill="none" stroke="${fg}" stroke-width="2"/><path d="M3 13.5a5 5 0 0 1 10 0" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round"/>`;
+  return chatBubblePinHtml(bg, stroke, person, stale);
 }
 
 export function LiveMap({
@@ -112,8 +84,9 @@ export function LiveMap({
       center: [28.6139, 77.209],
       zoom: 12,
     });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    // Standard OpenStreetMap tiles (no API key required)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
     }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
@@ -156,9 +129,10 @@ export function LiveMap({
       for (const s of shelters || []) {
         const icon = L.divIcon({
           className: '',
-          html: shelterIconHtml(s.shelterType === 'ANIMAL'),
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
+          html: shelterPinHtml(s.shelterType === 'ANIMAL'),
+          iconSize: [34, 40],
+          iconAnchor: [17, 38],
+          popupAnchor: [0, -34],
         });
         const marker = L.marker([s.lat, s.lon], { icon }).addTo(group);
         if (onMarkerSelect) {
@@ -175,9 +149,10 @@ export function LiveMap({
       for (const v of volunteers || []) {
         const icon = L.divIcon({
           className: '',
-          html: volunteerIconHtml(Boolean(v.isStale)),
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
+          html: volunteerPinHtml(Boolean(v.isStale)),
+          iconSize: [34, 40],
+          iconAnchor: [17, 38],
+          popupAnchor: [0, -34],
         });
         const marker = L.marker([v.lat, v.lon], { icon }).addTo(group);
         if (onMarkerSelect) {
@@ -193,9 +168,10 @@ export function LiveMap({
         if (item.mergedInto || item.status === 'CLOSED' || item.status === 'REJECTED') continue;
         const icon = L.divIcon({
           className: '',
-          html: priorityIconHtml(item.priorityBand),
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
+          html: reportPinHtml(item.priorityBand),
+          iconSize: [34, 40],
+          iconAnchor: [17, 38],
+          popupAnchor: [0, -34],
         });
         const marker = L.marker([item.lat, item.lon], { icon }).addTo(group);
         if (onMarkerSelect) {
@@ -210,10 +186,10 @@ export function LiveMap({
 
     if (selectedPin) {
       L.circleMarker([selectedPin.lat, selectedPin.lon], {
-        radius: 9,
+        radius: 8,
         color: '#0F766E',
         fillColor: '#0F766E',
-        fillOpacity: 0.4,
+        fillOpacity: 0.35,
       }).addTo(group);
     }
   }, [

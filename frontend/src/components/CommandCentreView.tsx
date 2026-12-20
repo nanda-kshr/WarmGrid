@@ -9,6 +9,7 @@ interface CommandCentreViewProps {
   onOpenCase: (id: string) => void;
   onNavigateTab: (tab: 'reports' | 'cases' | 'map' | 'shelters') => void;
   onOpenAlertSheet: () => void;
+  showAnalytics?: boolean;
 }
 
 export function CommandCentreView({
@@ -17,9 +18,34 @@ export function CommandCentreView({
   onOpenCase,
   onNavigateTab,
   onOpenAlertSheet,
+  showAnalytics = false,
 }: CommandCentreViewProps) {
   const { kpis, weather } = data;
   const topFive: RescueRecord[] = data.needsAttention.slice(0, 5);
+
+  // Analytics derived from live reports + cases + shelters
+  const allRecords = [...(data.reports || []), ...(data.cases || [])];
+  const prioCounts = { P0: 0, P1: 0, P2: 0, P3: 0 };
+  let humanCount = 0;
+  let animalCount = 0;
+  for (const r of allRecords) {
+    if (r.priorityBand in prioCounts) {
+      prioCounts[r.priorityBand as keyof typeof prioCounts] += 1;
+    }
+    if (r.category.startsWith('ANIMAL')) animalCount += 1;
+    else humanCount += 1;
+  }
+  const maxPrio = Math.max(1, ...Object.values(prioCounts));
+  const totalSubject = Math.max(1, humanCount + animalCount);
+  const humanPct = Math.round((humanCount / totalSubject) * 100);
+  const animalPct = 100 - humanPct;
+
+  const prioBars: Array<{ band: keyof typeof prioCounts; color: string }> = [
+    { band: 'P0', color: '#DC2626' },
+    { band: 'P1', color: '#EA580C' },
+    { band: 'P2', color: '#CA8A04' },
+    { band: 'P3', color: '#2563EB' },
+  ];
 
   return (
     <div className="space-y-4">
@@ -111,6 +137,97 @@ export function CommandCentreView({
           Blankets: <span className="text-[#0F766E]">{kpis.blanketsInStock}</span>
         </button>
       </div>
+
+      {/* Senior / Coordinator Analytics Graphs */}
+      {showAnalytics && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Graph 1: Cases & Reports by Priority */}
+          <div className="wr-card p-4 space-y-3">
+            <div className="text-[18px] font-semibold text-[#2B2620]">Priority Distribution</div>
+            <div className="space-y-2.5">
+              {prioBars.map(({ band, color }) => {
+                const count = prioCounts[band];
+                const pct = Math.round((count / maxPrio) * 100);
+                return (
+                  <div key={band} className="space-y-1">
+                    <div className="flex items-center justify-between text-[13px]">
+                      <span className="font-semibold text-[#2B2620]">{band}</span>
+                      <span className="text-[#7A7164] tabular-nums">{count}</span>
+                    </div>
+                    <div className="h-2.5 rounded-xl bg-[#F3EDE0] overflow-hidden border border-[#E7DFCF]">
+                      <div
+                        className="h-full rounded-xl"
+                        style={{ width: `${Math.max(count > 0 ? 6 : 0, pct)}%`, backgroundColor: color }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Graph 2: Human vs Animal Split */}
+          <div className="wr-card p-4 space-y-3">
+            <div className="text-[18px] font-semibold text-[#2B2620]">Human vs Animal</div>
+            <div className="h-5 rounded-xl bg-[#F3EDE0] overflow-hidden border border-[#E7DFCF] flex">
+              <div
+                className="h-full bg-[#0F766E]"
+                style={{ width: `${humanPct}%` }}
+                title={`Human: ${humanCount}`}
+              />
+              <div
+                className="h-full bg-[#15803D]"
+                style={{ width: `${animalPct}%` }}
+                title={`Animal: ${animalCount}`}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] p-3">
+                <div className="text-[13px] text-[#7A7164]">Human</div>
+                <div className="text-[28px] font-semibold text-[#0F766E] tabular-nums leading-tight">
+                  {humanCount}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#FAF6EE] border border-[#E7DFCF] p-3">
+                <div className="text-[13px] text-[#7A7164]">Animal</div>
+                <div className="text-[28px] font-semibold text-[#15803D] tabular-nums leading-tight">
+                  {animalCount}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Graph 3: Shelter Occupancy */}
+          <div className="wr-card p-4 space-y-3">
+            <div className="text-[18px] font-semibold text-[#2B2620]">Shelter Occupancy</div>
+            <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+              {data.shelters.map((s) => {
+                const cap = s.shelterType === 'ANIMAL' ? s.animalCapacity : s.humanCapacity;
+                const occ =
+                  s.shelterType === 'ANIMAL'
+                    ? s.animalOccupied + s.animalReserved
+                    : s.humanOccupied + s.humanReserved;
+                const pct = cap > 0 ? Math.min(100, Math.round((occ / cap) * 100)) : 0;
+                const barColor = pct > 90 ? '#DC2626' : pct > 70 ? '#CA8A04' : '#0F766E';
+                return (
+                  <div key={s.id} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-[13px]">
+                      <span className="text-[#2B2620] truncate">{s.name.split(' ')[0]}</span>
+                      <span className="text-[#7A7164] tabular-nums shrink-0">{pct}%</span>
+                    </div>
+                    <div className="h-2.5 rounded-xl bg-[#F3EDE0] overflow-hidden border border-[#E7DFCF]">
+                      <div
+                        className="h-full rounded-xl"
+                        style={{ width: `${pct}%`, backgroundColor: barColor }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Needs Attention (capped at 5) + Desktop (>=1200px) Map Preview */}
       <div className="grid grid-cols-1 min-[1200px]:grid-cols-12 gap-4">
