@@ -27,6 +27,7 @@ import type {
 import { CasesView } from './CasesView';
 import { CommandCentreView } from './CommandCentreView';
 import { LiveMapView } from './LiveMapView';
+import { LoadingBar } from './LoadingBar';
 import { ReportsView } from './ReportsView';
 import { SheltersView } from './SheltersView';
 
@@ -173,11 +174,7 @@ export function CoordinatorConsole({
   }, [tab, incomingReports, selectedReport, handleVerify]);
 
   if (!data) {
-    return (
-      <div className="p-6 text-center text-[15px] text-[#7A7164]">
-        Connecting to WinterRescue Ops API...
-      </div>
-    );
+    return <LoadingBar fullScreen label="Connecting to WinterRescue Ops API..." />;
   }
 
   const weather = data.weather;

@@ -11,6 +11,7 @@ import {
 import { api } from '../api';
 import type { RescueRecord, Volunteer } from '../types';
 import { LiveMap } from './LiveMap';
+import { LoadingBar } from './LoadingBar';
 import { PriorityBadge } from './PriorityBadge';
 
 const SLA_TOTAL_SECONDS = 120;
@@ -161,9 +162,7 @@ export function VolunteerPage({
   };
 
   if (loading && volunteers.length === 0) {
-    return (
-      <div className="p-8 text-center text-[15px] text-[#7A7164]">Loading volunteer view...</div>
-    );
+    return <LoadingBar label="Loading volunteer view..." />;
   }
 
   const nextStep = activeCase ? NEXT_STEP_MAP[activeCase.status] : undefined;

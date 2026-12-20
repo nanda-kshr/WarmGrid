@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Loader2, LogOut, Snowflake } from 'lucide-react';
+import { ArrowLeft, LogOut, Snowflake } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CoordinatorConsole } from './components/CoordinatorConsole';
+import { LoadingBar } from './components/LoadingBar';
 import { LoginPage } from './components/LoginPage';
 import { PublicReportPage } from './components/PublicReportPage';
 import { VolunteerPage } from './components/VolunteerPage';
@@ -40,19 +41,6 @@ function redirectPathForUser(user: AuthUser): string {
     return '/shelters';
   }
   return '/';
-}
-
-function CenteredSpinner({ label }: { label: string }) {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="min-h-screen bg-[#FAF6EE] flex flex-col items-center justify-center gap-3 p-6"
-    >
-      <Loader2 className="w-8 h-8 text-[#0F766E] animate-spin" />
-      <span className="text-[13px] font-semibold text-[#7A7164]">{label}</span>
-    </div>
-  );
 }
 
 function AppShell() {
@@ -130,7 +118,7 @@ function AppShell() {
   }
 
   if (loading || signingIn) {
-    return <CenteredSpinner label={signingIn ? 'Signing in...' : 'Loading...'} />;
+    return <LoadingBar fullScreen label={signingIn ? 'Signing in...' : 'Loading...'} />;
   }
 
   if (route.view === 'login' || !user) {

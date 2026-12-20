@@ -13,6 +13,27 @@
     line-height: 1.5;
     font-weight: 400;
   }
+
+  button,
+  a,
+  select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@keyframes wr-loading-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.wr-loading-bar-fill {
+  width: 35%;
+  animation: wr-loading-slide 1.2s ease-in-out infinite;
 }
 
 .wr-card {

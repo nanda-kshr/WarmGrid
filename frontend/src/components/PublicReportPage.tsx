@@ -631,6 +631,7 @@ export function PublicReportPage() {
           )}
           {step === 1 && (
             <button
+              key="mobile-next-1"
               type="button"
               onClick={() => setStep(2)}
               className="flex-1 min-h-[48px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-[#FFFDF8] font-semibold text-[15px]"
@@ -640,6 +641,7 @@ export function PublicReportPage() {
           )}
           {step === 2 && (
             <button
+              key="mobile-next-2"
               type="button"
               onClick={() => setStep(3)}
               className="flex-1 min-h-[48px] rounded-xl bg-[#FFFDF8] border border-[#E7DFCF] text-[#2B2620] font-semibold text-[15px]"
@@ -649,6 +651,7 @@ export function PublicReportPage() {
           )}
           {step === 3 && (
             <button
+              key="mobile-submit-3"
               type="submit"
               disabled={submitting}
               className="flex-1 min-h-[48px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-[#FFFDF8] font-semibold text-[15px] flex items-center justify-center gap-2"
