@@ -185,11 +185,10 @@ export function CoordinatorConsole({
     { id: 'cases' as const, label: 'Cases', Icon: Users, badge: activeCases.length, href: null },
     { id: 'map' as const, label: 'Map', Icon: MapIcon, badge: null, href: null },
     { id: 'shelters' as const, label: 'Shelters', Icon: BedDouble, badge: data.kpis.freeBeds, href: null },
-    { id: 'create' as const, label: 'New', Icon: PlusCircle, badge: null, href: '/report' },
   ];
   const navItems = isCoord
     ? allNavItems
-    : allNavItems.filter((item) => item.id === 'shelters' || item.id === 'create');
+    : allNavItems.filter((item) => item.id === 'shelters');
 
   const offeredCase = activeCases.find((c) => c.status === 'OFFERED');
 
@@ -205,6 +204,17 @@ export function CoordinatorConsole({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            aria-label="Create report"
+            title="Create report"
+            onClick={() => onNavigateRoute('/report')}
+            className="min-h-[44px] px-3 rounded-xl bg-[#FFFDF8] hover:bg-[#F3EDE0] border border-[#E7DFCF] text-[#0F766E] text-[13px] font-semibold inline-flex items-center gap-1.5"
+          >
+            <PlusCircle className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">Report</span>
+          </button>
+
           {isCoord && (
             <button
               type="button"
