@@ -170,9 +170,8 @@ class DynamoStore:
                 ExclusiveStartKey=resp["LastEvaluatedKey"],
             )
             items.extend(resp.get("Items", []))
-        with self.table.batch_writer() as batch:
-            for it in items:
-                batch.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+        for it in items:
+            self.table.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
 
     def query_gsi1(self, gsi1pk: str) -> list[dict[str, Any]]:
         cond = Key("GSI1PK").eq(gsi1pk)
@@ -198,9 +197,8 @@ class DynamoStore:
                 ExclusiveStartKey=resp["LastEvaluatedKey"],
             )
             items.extend(resp.get("Items", []))
-        with self.table.batch_writer() as batch:
-            for it in items:
-                batch.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+        for it in items:
+            self.table.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
 
     def scan_prefix(self, pk_prefix: str, sk: str = "META") -> list[dict[str, Any]]:
         from boto3.dynamodb.conditions import Attr
@@ -227,9 +225,8 @@ class DynamoStore:
                 ExclusiveStartKey=resp["LastEvaluatedKey"],
             )
             items.extend(resp.get("Items", []))
-        with self.table.batch_writer() as batch:
-            for it in items:
-                batch.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+        for it in items:
+            self.table.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
 
 
 _STORE_SINGLETON = None
