@@ -1,0 +1,11 @@
+{
+  "name": "winterrescue",
+  "private": true,
+  "scripts": {
+    "seed": "python3 backend/scripts/seed.py",
+    "demo:run": "python3 backend/scripts/demo_run.py",
+    "test:backend": "python3.12 -m unittest discover -s backend/tests -v",
+    "test:frontend": "cd frontend && npm test -- --run",
+    "build:frontend": "cd frontend && npm run build"
+  }
+}

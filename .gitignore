@@ -1,0 +1,10 @@
+node_modules/
+frontend/dist/
+.aws-sam/
+__pycache__/
+*.pyc
+.local_store.json
+backend/.local_store.json
+*.tmp
+.DS_Store
+/tmp/

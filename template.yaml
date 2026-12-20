@@ -1,0 +1,250 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: WinterRescue - Cold-Wave NGO Rescue Coordination Console (Delhi NCR)
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+  AllowedOrigin1:
+    Type: String
+    Default: http://localhost:5173
+  AllowedOrigin2:
+    Type: String
+    Default: https://main.d12na5xrfcozyl.amplifyapp.com
+  SlaTimeoutSeconds:
+    Type: Number
+    Default: 120
+
+Resources:
+  WinterRescueTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winterrescue-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  PhotoBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ["*"]
+            AllowedMethods: [GET, PUT, HEAD]
+            AllowedOrigins:
+              - !Ref AllowedOrigin1
+              - !Ref AllowedOrigin2
+            MaxAge: 3600
+
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub winterrescue-lambda-role-${EnvironmentName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: WinterRescueAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt WinterRescueTable.Arn
+                  - !Sub "${WinterRescueTable.Arn}/index/*"
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:HeadObject
+                Resource:
+                  - !Sub "${PhotoBucket.Arn}/*"
+              - Effect: Allow
+                Action:
+                  - translate:TranslateText
+                Resource: "*"
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub winterrescue-api-${EnvironmentName}
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: src.handlers.api.lambda_handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 15
+      MemorySize: 256
+      Code: backend/
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref WinterRescueTable
+          PHOTO_BUCKET: !Ref PhotoBucket
+          SLA_TIMEOUT_SECONDS: !Ref SlaTimeoutSeconds
+          TRANSLATE_REGION: !Ref AWS::Region
+
+  SchedulerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub winterrescue-scheduler-${EnvironmentName}
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: src.handlers.scheduler.lambda_handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 30
+      MemorySize: 256
+      Code: backend/
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref WinterRescueTable
+          PHOTO_BUCKET: !Ref PhotoBucket
+          SLA_TIMEOUT_SECONDS: !Ref SlaTimeoutSeconds
+          TRANSLATE_REGION: !Ref AWS::Region
+
+  WinterRescueHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub winterrescue-http-api-${EnvironmentName}
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin1
+          - !Ref AllowedOrigin2
+        AllowMethods: [GET, POST, PATCH, PUT, OPTIONS]
+        AllowHeaders:
+          - content-type
+          - idempotency-key
+          - x-idempotency-key
+          - x-actor-role
+          - x-actor-id
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref WinterRescueHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApiFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  RootRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WinterRescueHttpApi
+      RouteKey: ANY /
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  ProxyRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WinterRescueHttpApi
+      RouteKey: "ANY /{proxy+}"
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  DefaultStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref WinterRescueHttpApi
+      StageName: $default
+      AutoDeploy: true
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WinterRescueHttpApi}/*"
+
+  SchedulerInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub winterrescue-scheduler-role-${EnvironmentName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeSchedulerLambda
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt SchedulerFunction.Arn
+
+  SlaSweepSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub winterrescue-sla-sweep-${EnvironmentName}
+      ScheduleExpression: rate(1 minute)
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt SchedulerFunction.Arn
+        RoleArn: !GetAtt SchedulerInvokeRole.Arn
+        Input: '{"job": "sla_sweep"}'
+
+  SachetPollSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub winterrescue-sachet-poll-${EnvironmentName}
+      ScheduleExpression: rate(10 minutes)
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt SchedulerFunction.Arn
+        RoleArn: !GetAtt SchedulerInvokeRole.Arn
+        Input: '{"job": "sachet_poll"}'
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API endpoint URL
+    Value: !Sub "https://${WinterRescueHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  TableName:
+    Description: DynamoDB table name
+    Value: !Ref WinterRescueTable
+  PhotoBucketName:
+    Description: S3 bucket for report photos
+    Value: !Ref PhotoBucket
